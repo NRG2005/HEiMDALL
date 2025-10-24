@@ -12,9 +12,23 @@ app = Flask(__name__,
 @app.route('/')
 def home():
     """
+    Serves the profiles.html page as the landing page from the 'frontend' directory.
+    """
+    return render_template('profiles.html')
+
+@app.route('/index.html')
+def index():
+    """
     Serves the main index.html page from the 'frontend' directory.
     """
     return render_template('index.html')
+
+@app.route('/profiles.html')
+def profiles():
+    """
+    Serves the profiles.html page from the 'frontend' directory.
+    """
+    return render_template('profiles.html')
 
 @app.route('/js/<path:filename>')
 def serve_js(filename):
