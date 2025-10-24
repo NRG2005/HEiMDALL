@@ -39,7 +39,6 @@
 
     <!-- Header / Navigation -->
     <header class="fixed top-0 left-0 right-0 z-50 bg-brand-black bg-opacity-80 backdrop-blur-md shadow-lg">
-        <!-- ... existing header html ... -->
         <nav class="container mx-auto px-4 sm:px-6 lg:px-8 flex items-center justify-between h-20">
             <!-- Logo and Main Nav -->
             <div class="flex items-center space-x-8">
@@ -74,21 +73,23 @@
                     </svg>
                 </button>
 
-                <!-- Profile Dropdown -->
-                <div class="relative">
+                <!-- 
+                  MODIFICATION: 
+                  The profile dropdown is now a link to profiles.html 
+                -->
+                <a href="profiles.html" class="relative">
                     <button class="flex items-center space-x-2 text-gray-300 hover:text-white transition duration-200">
+                        <!-- We assume 'Vero' (Profile 1) is selected -->
                         <img class="h-8 w-8 rounded-md object-cover" src="https://placehold.co/40x40/e50914/white?text=V" alt="User Profile">
                         <svg xmlns="http://www.w3.org/2000/svg" class="h-4 w-4 hidden sm:block" viewBox="0 0 20 20" fill="currentColor">
                             <path fill-rule="evenodd" d="M5.293 7.293a1 1 0 011.414 0L10 10.586l3.293-3.293a1 1 0 111.414 1.414l-4 4a1 1 0 01-1.414 0l-4-4a1 1 0 010-1.414z" clip-rule="evenodd" />
                         </svg>
                     </button>
-                    <!-- Dropdown menu (hidden) -->
-                    <!-- <div class="absolute right-0 mt-2 w-48 bg-brand-gray rounded-md shadow-lg py-1 hidden">
-                        <a href="#" class="block px-4 py-2 text-sm text-gray-300 hover:bg-brand-light-gray hover:text-white">Account</a>
-                        <a href="#" class="block px-4 py-2 text-sm text-gray-300 hover:bg-brand-light-gray hover:text-white">Help Center</a>
-                        <a href="#" class="block px-4 py-2 text-sm text-gray-300 hover:bg-brand-light-gray hover:text-white">Sign out</a>
-                    </div> -->
-                </div>
+                    <!-- 
+                      We've removed the dropdown menu for now. 
+                      Clicking the icon takes you to the profile page.
+                    -->
+                </a>
                 
                 <!-- Mobile Menu Button -->
                 <button id="mobile-menu-button" class="md:hidden text-gray-300 hover:text-white transition duration-200">
@@ -125,7 +126,7 @@
             </div>
             
             <!-- Hero Content -->
-            <div class="relative z-10 container mx-auto px-4 sm:px-6 lg:px-8 pb-16 md:pb-24 lg:pb-32 w-full md:w-2/3 lg:w-1/2">
+            <div class="relative z-10 container mx-auto px-4 sm:px-6 lg:px-8 pb-16 md:pb-24 lg:pb-32 w-full md:w-2/3 lg:w-1B/2">
                 <h1 class="text-4xl sm:text-5xl lg:text-7xl font-black uppercase tracking-wide drop-shadow-lg">
                     Project: Override
                 </h1>
@@ -206,7 +207,6 @@
     
     <!-- Footer -->
     <footer class="mt-24 bg-brand-gray text-gray-400 py-12">
-        <!-- ... existing footer html ... -->
         <div class="container mx-auto px-4 sm:px-6 lg:px-8">
             <div class="grid grid-cols-2 md:grid-cols-4 gap-8">
                 <!-- Column 1 -->
