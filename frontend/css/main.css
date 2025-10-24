@@ -1,0 +1,22 @@
+/* For custom scrollbar in carousels */
+.carousel-scrollbar::-webkit-scrollbar {
+    height: 8px;
+}
+.carousel-scrollbar::-webkit-scrollbar-track {
+    background: #1a1d23;
+    border-radius: 4px;
+}
+.carousel-scrollbar::-webkit-scrollbar-thumb {
+    background: #e50914;
+    border-radius: 4px;
+}
+.carousel-scrollbar::-webkit-scrollbar-thumb:hover {
+    background: #f40612;
+}
+/* Gradient for Hero */
+.hero-gradient {
+    background: linear-gradient(to top, #0b0c0f 20%, rgba(11, 12, 15, 0) 100%);
+}
+.hero-gradient-left {
+    background: linear-gradient(to right, #0b0c0f 10%, rgba(11, 12, 15, 0.5) 70%, rgba(11, 12, 15, 0) 100%);
+}
