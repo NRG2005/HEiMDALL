@@ -1,6 +1,10 @@
 from flask import Flask, render_template, send_from_directory, request, jsonify, redirect, session
 import os
 from models.user import User
+import dotenv
+
+# Load environment variables from .env file
+dotenv.load_dotenv()
 
 # Get the absolute path of the project root
 project_root = os.path.abspath(os.path.join(os.path.dirname(__file__), '..'))
@@ -11,7 +15,7 @@ app = Flask(__name__,
             static_folder=os.path.join(project_root, 'frontend'))
 
 # Set a secret key for session management
-app.secret_key = 'your-secret-key-here'  # Change this to a secure secret key in production
+app.secret_key = os.getenv('FLASK_SECRET_KEY')  # Change this to a secure secret key in production
 
 # Initialize the User model
 user_model = User()
