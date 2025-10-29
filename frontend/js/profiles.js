@@ -6,6 +6,20 @@ const profiles = {
         { id: 3, name: 'Guest', image: 'https://placehold.co/160x160/2ecc71/white?text=G' }
     ],
 
+    async updateAccountInfo() {
+        try {
+            const response = await fetch('/api/current-user');
+            if (response.ok) {
+                const { username } = await response.json();
+                const initial = username.charAt(0).toUpperCase();
+                document.querySelector('.account-initial').textContent = initial;
+                document.querySelector('.account-name').textContent = username;
+            }
+        } catch (error) {
+            console.error('Error fetching account info:', error);
+        }
+    },
+
     init() {
         // Load profiles from localStorage if they exist
         const savedProfiles = localStorage.getItem('vstream-profiles');
@@ -15,6 +29,10 @@ const profiles = {
             // Save initial profiles
             this.save();
         }
+        
+        // Update account info display
+        this.updateAccountInfo();
+        
         this.render();
         this.setupEventListeners();
     },

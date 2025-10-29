@@ -33,6 +33,19 @@
 </head>
 <body class="bg-brand-black text-white font-inter flex items-center justify-center min-h-screen">
 
+    <!-- Account Info Section -->
+    <div class="absolute top-4 right-4 flex items-center space-x-4">
+        <div class="flex items-center space-x-2">
+            <div class="w-8 h-8 rounded-full bg-brand-red flex items-center justify-center">
+                <span class="text-white text-sm font-bold account-initial">?</span>
+            </div>
+            <span class="text-white account-name">Loading...</span>
+        </div>
+        <button onclick="window.location.href='/api/logout'" class="px-4 py-2 bg-brand-gray hover:bg-brand-light-gray text-white rounded-md transition-colors duration-200">
+            Sign Out
+        </button>
+    </div>
+
     <div class="text-center">
         <h1 class="text-4xl sm:text-5xl font-semibold text-white mb-12">Who's Watching?</h1>
 
