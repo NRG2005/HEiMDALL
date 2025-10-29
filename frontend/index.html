@@ -3,14 +3,11 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>V-Stream | OTT Platform</title>
-    <!-- Tailwind CSS CDN -->
+    <title>Heimdall | OTT Platform</title>
     <script src="https://cdn.tailwindcss.com"></script>
-    <!-- Inter Font -->
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;900&display=swap" rel="stylesheet">
-    <!-- Custom Tailwind Config -->
     <script>
         tailwind.config = {
             theme: {
@@ -32,7 +29,6 @@
             },
         }
     </script>
-    <!-- Link to your new CSS file -->
     <link rel="stylesheet" href="css/main.css">
 </head>
 <body class="bg-brand-black text-white font-inter">
@@ -44,162 +40,127 @@
             <div class="flex items-center space-x-8">
                 <!-- Logo Placeholder -->
                 <a href="#" class="text-3xl font-bold text-brand-red tracking-wider">
-                    V-STREAM
+                    HEiMDALL
                 </a>
                 
-                <!-- Desktop Nav Links -->
-                <ul class="hidden md:flex items-center space-x-6">
-                    <li><a href="#" class="text-white font-semibold hover:text-gray-300 transition duration-200">Home</a></li>
-                    <li><a href="#" class="text-gray-400 hover:text-gray-300 transition duration-200">TV Shows</a></li>
-                    <li><a href="#" class="text-gray-400 hover:text-gray-300 transition duration-200">Movies</a></li>
-                    <li><a href="#" class="text-gray-400 hover:text-gray-300 transition duration-200">New & Popular</a></li>
-                    <li><a href="#" class="text-gray-400 hover:text-gray-300 transition duration-200">My List</a></li>
-                </ul>
             </div>
 
             <!-- Right Side: Search, Profile, etc. -->
             <div class="flex items-center space-x-4 sm:space-x-6">
                 <!-- Search Icon -->
-                <button class="text-gray-300 hover:text-white transition duration-200">
+                <button id="search-open-button" class="text-gray-300 hover:text-white transition duration-200">
                     <svg xmlns="http://www.w3.org/2000/svg" class="h-6 w-6" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
                         <path stroke-linecap="round" stroke-linejoin="round" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z" />
                     </svg>
                 </button>
-                
-                <!-- Notifications Icon -->
-                <button class="text-gray-300 hover:text-white transition duration-200">
-                    <svg xmlns="http://www.w3.org/2000/svg" class="h-6 w-6" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
-                        <path stroke-linecap="round" stroke-linejoin="round" d="M15 17h5l-1.405-1.405A2.032 2.032 0 0118 14.158V11a6.002 6.002 0 00-4-5.659V5a2 2 0 10-4 0v.341A6.002 6.002 0 006 11v3.159c0 .538-.214 1.055-.595 1.436L4 17h5m6 0v1a3 3 0 11-6 0v-1m6 0H9" />
-                    </svg>
-                </button>
 
-                <!-- 
-                  MODIFICATION: 
-                  The profile dropdown is now a link to profiles.html 
-                -->
                 <a href="profiles.html" class="relative">
                     <button class="flex items-center space-x-2 text-gray-300 hover:text-white transition duration-200">
-                        <!-- We assume 'Vero' (Profile 1) is selected -->
-                        <img class="h-8 w-8 rounded-md object-cover" src="https://placehold.co/40x40/e50914/white?text=V" alt="User Profile">
+                            <img id="nav-profile-img" class="h-8 w-8 rounded-md object-cover" src="https://placehold.co/40x40/e50914/white?text=V" alt="User Profile">
                         <svg xmlns="http://www.w3.org/2000/svg" class="h-4 w-4 hidden sm:block" viewBox="0 0 20 20" fill="currentColor">
                             <path fill-rule="evenodd" d="M5.293 7.293a1 1 0 011.414 0L10 10.586l3.293-3.293a1 1 0 111.414 1.414l-4 4a1 1 0 01-1.414 0l-4-4a1 1 0 010-1.414z" clip-rule="evenodd" />
                         </svg>
                     </button>
-                    <!-- 
-                      We've removed the dropdown menu for now. 
-                      Clicking the icon takes you to the profile page.
-                    -->
                 </a>
-                
-                <!-- Mobile Menu Button -->
-                <button id="mobile-menu-button" class="md:hidden text-gray-300 hover:text-white transition duration-200">
-                    <svg xmlns="http://www.w3.org/2000/svg" class="h-6 w-6" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
-                        <path stroke-linecap="round" stroke-linejoin="round" d="M4 6h16M4 12h16m-7 6h7" />
-                    </svg>
-                </button>
             </div>
         </nav>
-        
-        <!-- Mobile Menu (hidden by default) -->
-        <div id="mobile-menu" class="hidden md:hidden bg-brand-black bg-opacity-90 px-4 pt-2 pb-4 space-y-2">
-            <a href="#" class="block text-white font-semibold hover:text-gray-300 transition duration-200">Home</a>
-            <a href="#" class="block text-gray-400 hover:text-gray-300 transition duration-200">TV Shows</a>
-            <a href="#" class="block text-gray-400 hover:text-gray-300 transition duration-200">Movies</a>
-            <a href="#" class="block text-gray-400 hover:text-gray-300 transition duration-200">New & Popular</a>
-            <a href="#" class="block text-gray-400 hover:text-gray-300 transition duration-200">My List</a>
-        </div>
     </header>
+
+    <div id="search-overlay" class="hidden fixed inset-0 z-50 bg-brand-black/90 backdrop-blur-sm p-4 pt-20 sm:p-8 sm:pt-24">
+        <button id="search-close-button" class="absolute top-6 right-6 text-gray-400 hover:text-white">
+            <svg xmlns="http://www.w3.org/2000/svg" class="h-8 w-8" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12" />
+            </svg>
+        </button>
+
+        <div class="container mx-auto max-w-4xl">
+            <input type="text" id="search-input" placeholder="Search for movies and TV shows..."
+                   class="w-full p-4 bg-brand-gray border-2 border-brand-light-gray rounded-lg text-white text-xl placeholder-gray-500 focus:outline-none focus:border-brand-red">
+            <div class="text-center my-4">
+                <a href="/search.html" 
+                   class="text-lg text-brand-red hover:text-white transition-colors">
+                    Advanced Discover Page &rarr;
+                </a>
+            </div>
+            <h2 id="search-results-heading" class="text-2xl font-bold mt-8 mb-4 hidden">Results</h2>
+            <div id="search-results-list"
+                 class="flex flex-col space-y-2 max-h-[60vh] overflow-y-auto search-results-scrollbar pr-2">
+                 </div>
+        </div>
+    </div>
 
     <!-- Main Content -->
     <main class="pt-20">
         
-        <!-- Hero Section -->
         <section class="relative h-[85vh] min-h-[500px] max-h-[800px] w-full flex items-end text-white">
-            <!-- Background Image -->
             <div class="absolute inset-0">
-                <img src="https://placehold.co/1600x900/0b0c0f/e50914?text=Featured+Show+Banner" 
-                     alt="Featured Show" 
+                <img src="" alt="Featured Show" 
+                     id="hero-bg-image"
                      class="w-full h-full object-cover">
-                <!-- Gradients -->
                 <div class="absolute inset-0 hero-gradient"></div>
                 <div class="absolute inset-0 hero-gradient-left"></div>
             </div>
             
-            <!-- Hero Content -->
             <div class="relative z-10 container mx-auto px-4 sm:px-6 lg:px-8 pb-16 md:pb-24 lg:pb-32 w-full md:w-2/3 lg:w-1B/2">
-                <h1 class="text-4xl sm:text-5xl lg:text-7xl font-black uppercase tracking-wide drop-shadow-lg">
-                    Project: Override
+                <h1 id="hero-title" class="text-4xl sm:text-5xl lg:text-7xl font-black uppercase tracking-wide drop-shadow-lg">
+                    Loading...
                 </h1>
-                <p class="mt-4 text-lg sm:text-xl text-gray-200 max-w-xl drop-shadow-md">
-                    In a city ruled by AI, a rogue programmer discovers a digital ghost that could either save humanity or erase it forever.
+                <p id="hero-description" class="mt-4 text-lg sm:text-xl text-gray-200 max-w-xl drop-shadow-md">
+                    
                 </p>
                 <div class="mt-8 flex flex-col sm:flex-row space-y-4 sm:space-y-0 sm:space-x-4">
-                    <button class="flex items-center justify-center px-8 py-3 bg-brand-red text-white text-lg font-bold rounded-lg shadow-lg hover:bg-f40612 transition duration-300 transform hover:scale-105">
+                    <a id="hero-play-link" href="#" class="flex items-center justify-center px-8 py-3 bg-brand-red text-white text-lg font-bold rounded-lg shadow-lg hover:bg-f40612 transition duration-300 transform hover:scale-105">
                         <svg xmlns="http://www.w3.org/2000/svg" class="h-6 w-6 mr-2" viewBox="0 0 20 20" fill="currentColor">
                             <path fill-rule="evenodd" d="M10 18a8 8 0 100-16 8 8 0 000 16zM9.555 7.168A1 1 0 008 8v4a1 1 0 001.555.832l3-2a1 1 0 000-1.664l-3-2z" clip-rule="evenodd" />
                         </svg>
                         Play
-                    </button>
-                    <button class="flex items-center justify-center px-8 py-3 bg-brand-light-gray bg-opacity-80 text-white text-lg font-bold rounded-lg shadow-lg hover:bg-opacity-100 transition duration-300 transform hover:scale-105">
+                    </a>
+                    <a id="hero-info-link" href="#" class="flex items-center justify-center px-8 py-3 bg-brand-light-gray bg-opacity-80 text-white text-lg font-bold rounded-lg shadow-lg hover:bg-opacity-100 transition duration-300 transform hover:scale-105">
                         <svg xmlns="http://www.w3.org/2000/svg" class="h-6 w-6 mr-2" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
                             <path stroke-linecap="round" stroke-linejoin="round" d="M13 16h-1v-4h-1m1-4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z" />
                         </svg>
                         More Info
-                    </button>
+                    </a>
                 </div>
             </div>
         </section>
 
-        <!-- Content Carousels -->
         <section class="container mx-auto px-4 sm:px-6 lg:px-8 -mt-16 md:-mt-24 relative z-20 space-y-12">
             
-            <!-- Category: Trending Now -->
             <div>
-                <h2 class="text-2xl font-bold mb-4">Trending Now</h2>
-                <div class="flex overflow-x-auto carousel-scrollbar space-x-4 py-4">
-                    <!-- Placeholder Items -->
-                    <div class="flex-shrink-0 w-poster-w h-poster-h bg-brand-gray rounded-lg shadow-lg transform hover:scale-105 hover:z-10 transition-transform duration-300 cursor-pointer">
-                        <img src="https://placehold.co/200x300/1a1d23/e50914?text=Show+1" alt="Show 1" class="w-full h-full object-cover rounded-lg">
+                <h2 class="text-2xl font-bold mb-4">Trending Movies</h2>
+                <div id="carousel-trending-movies" class="flex overflow-x-auto carousel-scrollbar space-x-4 py-4">
                     </div>
-                    <div class="flex-shrink-0 w-poster-w h-poster-h bg-brand-gray rounded-lg shadow-lg transform hover:scale-105 hover:z-10 transition-transform duration-300 cursor-pointer">
-                        <img src="https://placehold.co/200x300/1a1d23/e50914?text=Show+2" alt="Show 2" class="w-full h-full object-cover rounded-lg">
+            </div>
+
+            <div>
+                <h2 class="text-2xl font-bold mb-4">Trending TV Shows</h2>
+                <div id="carousel-trending-tv" class="flex overflow-x-auto carousel-scrollbar space-x-4 py-4">
                     </div>
-                    <div class="flex-shrink-0 w-poster-w h-poster-h bg-brand-gray rounded-lg shadow-lg transform hover:scale-105 hover:z-10 transition-transform duration-300 cursor-pointer">
-                        <img src="https://placehold.co/200x300/1a1d23/e50914?text=Show+3" alt="Show 3" class="w-full h-full object-cover rounded-lg">
-                    </div>
-                    <div class="flex-shrink-0 w-poster-w h-poster-h bg-brand-gray rounded-lg shadow-lg transform hover:scale-105 hover:z-10 transition-transform duration-300 cursor-pointer">
-                        <img src="https://placehold.co/200x300/1a1d23/e50914?text=Show+4" alt="Show 4" class="w-full h-full object-cover rounded-lg">
-                    </div>
-                    <div class="flex-shrink-0 w-poster-w h-poster-h bg-brand-gray rounded-lg shadow-lg transform hover:scale-105 hover:z-10 transition-transform duration-300 cursor-pointer">
-                        <img src="https://placehold.co/200x300/1a1d23/e50914?text=Show+5" alt="Show 5" class="w-full h-full object-cover rounded-lg">
-                    </div>
-                    <div class="flex-shrink-0 w-poster-w h-poster-h bg-brand-gray rounded-lg shadow-lg transform hover:scale-105 hover:z-10 transition-transform duration-300 cursor-pointer">
-                        <img src="https://placehold.co/200x300/1a1d23/e50914?text=Show+6" alt="Show 6" class="w-full h-full object-cover rounded-lg">
-                    </div>
-                </div>
             </div>
             
-            <!-- Category: New Releases -->
             <div>
-                <h2 class="text-2xl font-bold mb-4">New Releases</h2>
-                <div class="flex overflow-x-auto carousel-scrollbar space-x-4 py-4">
-                    <!-- Placeholder Items -->
-                    <div class="flex-shrink-0 w-poster-w h-poster-h bg-brand-gray rounded-lg shadow-lg transform hover:scale-105 hover:z-10 transition-transform duration-300 cursor-pointer">
-                        <img src="https://placehold.co/200x300/1a1d23/e50914?text=Movie+1" alt="Movie 1" class="w-full h-full object-cover rounded-lg">
+                <h2 class="text-2xl font-bold mb-4">Top Rated Movies</h2>
+                <div id="carousel-top-rated-movies" class="flex overflow-x-auto carousel-scrollbar space-x-4 py-4">
                     </div>
-                    <div class="flex-shrink-0 w-poster-w h-poster-h bg-brand-gray rounded-lg shadow-lg transform hover:scale-105 hover:z-10 transition-transform duration-300 cursor-pointer">
-                        <img src="https://placehold.co/200x300/1a1d23/e50914?text=Movie+2" alt="Movie 2" class="w-full h-full object-cover rounded-lg">
+            </div>
+
+            <div>
+                <h2 class="text-2xl font-bold mb-4">Top Rated TV Shows</h2>
+                <div id="carousel-top-rated-tv" class="flex overflow-x-auto carousel-scrollbar space-x-4 py-4">
                     </div>
-                    <div class="flex-shrink-0 w-poster-w h-poster-h bg-brand-gray rounded-lg shadow-lg transform hover:scale-105 hover:z-10 transition-transform duration-300 cursor-pointer">
-                        <img src="https://placehold.co/200x300/1a1d23/e50914?text=Movie+3" alt="Movie 3" class="w-full h-full object-cover rounded-lg">
+            </div>
+
+            <div>
+                <h2 class="text-2xl font-bold mb-4">Popular Movies</h2>
+                <div id="carousel-popular-movies" class="flex overflow-x-auto carousel-scrollbar space-x-4 py-4">
                     </div>
-                    <div class="flex-shrink-0 w-poster-w h-poster-h bg-brand-gray rounded-lg shadow-lg transform hover:scale-105 hover:z-10 transition-transform duration-300 cursor-pointer">
-                        <img src="https://placehold.co/200x300/1a1d23/e50914?text=Movie+4" alt="Movie 4" class="w-full h-full object-cover rounded-lg">
+            </div>
+
+            <div>
+                <h2 class="text-2xl font-bold mb-4">Popular TV Shows</h2>
+                <div id="carousel-popular-tv" class="flex overflow-x-auto carousel-scrollbar space-x-4 py-4">
                     </div>
-                    <div class="flex-shrink-0 w-poster-w h-poster-h bg-brand-gray rounded-lg shadow-lg transform hover:scale-105 hover:z-10 transition-transform duration-300 cursor-pointer">
-                        <img src="https://placehold.co/200x300/1a1d23/e50914?text=Movie+5" alt="Movie 5" class="w-full h-full object-cover rounded-lg">
-                    </div>
-                </div>
             </div>
 
         </section>
@@ -207,56 +168,9 @@
     
     <!-- Footer -->
     <footer class="mt-24 bg-brand-gray text-gray-400 py-12">
-        <div class="container mx-auto px-4 sm:px-6 lg:px-8">
-            <div class="grid grid-cols-2 md:grid-cols-4 gap-8">
-                <!-- Column 1 -->
-                <div>
-                    <h5 class="font-semibold text-gray-200 mb-3">Company</h5>
-                    <ul>
-                        <li class="mb-2"><a href="#" class="hover:text-white">About Us</a></li>
-                        <li class="mb-2"><a href="#" class="hover:text-white">Careers</a></li>
-                        <li class="mb-2"><a href="#" class="hover:text-white">Press</a></li>
-                    </ul>
-                </div>
-                <!-- Column 2 -->
-                <div>
-                    <h5 class="font-semibold text-gray-200 mb-3">Support</h5>
-                    <ul>
-                        <li class="mb-2"><a href="#" class="hover:text-white">Help Center</a></li>
-                        <li class="mb-2"><a href="#" class="hover:text-white">Contact Us</a></li>
-                        <li class="mb-2"><a href="#" class="hover:text-white">Privacy Policy</a></li>
-                        <li class="mb-2"><a href="#" class="hover:text-white">Terms of Use</a></li>
-                    </ul>
-                </div>
-                <!-- Column 3 -->
-                <div>
-                    <h5 class="font-semibold text-gray-200 mb-3">Account</h5>
-                    <ul>
-                        <li class="mb-2"><a href="#" class="hover:text-white">My Account</a></li>
-                        <li class="mb-2"><a href="#" class="hover:text-white">Redeem Gift Card</a></li>
-                        <li class="mb-2"><a href="#" class="hover:text-white">Manage Profiles</a></li>
-                    </ul>
-                </div>
-                <!-- Column 4: Social -->
-                <div>
-                    <h5 class="font-semibold text-gray-200 mb-3">Connect</h5>
-                    <div class="flex space-x-4">
-                        <a href="#" class="hover:text-white" aria-label="Facebook">
-                            <svg class="h-6 w-6" fill="currentColor" viewBox="0 0 24 24">...</svg> <!-- Placeholder -->
-                        </a>
-                        <a href="#" class="hover:text-white" aria-label="Twitter">
-                            <svg class="h-6 w-6" fill="currentColor" viewBox="0 0 24 24">...</svg> <!-- Placeholder -->
-                        </a>
-                        <a href="#" class="hover:text-white" aria-label="Instagram">
-                            <svg class="h-6 w-6" fill="currentColor" viewBox="0 0 24 24">...</svg> <!-- Placeholder -->
-                        </a>
-                    </div>
-                </div>
+            <div class="text-center text-sm">
+                &copy; 2025 JalJira. All Rights Reserved.
             </div>
-            <div class="mt-10 pt-8 border-t border-brand-light-gray text-center text-sm">
-                &copy; 2025 V-Stream. All Rights Reserved.
-            </div>
-        </div>
     </footer>
 
 

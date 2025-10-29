@@ -1,10 +1,5 @@
-// Profile management functionality
 const profiles = {
-    data: [
-        { id: 1, name: 'Vero', image: 'https://placehold.co/160x160/e50914/white?text=V' },
-        { id: 2, name: 'Kids', image: 'https://placehold.co/160x160/3498db/white?text=K' },
-        { id: 3, name: 'Guest', image: 'https://placehold.co/160x160/2ecc71/white?text=G' }
-    ],
+    data: [],
 
     async updateAccountInfo() {
         try {
@@ -20,25 +15,41 @@ const profiles = {
         }
     },
 
-    init() {
-        // Load profiles from localStorage if they exist
-        const savedProfiles = localStorage.getItem('vstream-profiles');
-        if (savedProfiles) {
-            this.data = JSON.parse(savedProfiles);
-        } else {
-            // Save initial profiles
-            this.save();
+    async init() {
+        // Load profiles from backend
+        try {
+            const response = await fetch('/api/profiles');
+            if (response.ok) {
+                const data = await response.json();
+                this.data = data.profiles;
+            }
+        } catch (error) {
+            console.error('Error loading profiles:', error);
+            // Fallback to default profiles if loading fails
+            this.data = [
+                { id: 1, name: 'Vero', image: 'https://placehold.co/160x160/e50914/white?text=V' },
+                { id: 2, name: 'Kids', image: 'https://placehold.co/160x160/3498db/white?text=K' },
+                { id: 3, name: 'Guest', image: 'https://placehold.co/160x160/2ecc71/white?text=G' }
+            ];
         }
         
-        // Update account info display
-        this.updateAccountInfo();
-        
+        await this.updateAccountInfo();
         this.render();
         this.setupEventListeners();
     },
 
-    save() {
-        localStorage.setItem('vstream-profiles', JSON.stringify(this.data));
+    async save() {
+        try {
+            await fetch('/api/profiles', {
+                method: 'POST',
+                headers: {
+                    'Content-Type': 'application/json'
+                },
+                body: JSON.stringify({ profiles: this.data })
+            });
+        } catch (error) {
+            console.error('Error saving profiles:', error);
+        }
     },
 
     render() {
@@ -67,6 +78,7 @@ const profiles = {
             if (!isEditing) {
                 profileEl.addEventListener('click', () => {
                     localStorage.setItem('vstream-current-profile', profile.name);
+                    localStorage.setItem('vstream-current-profile', JSON.stringify(profile));
                     window.location.href = 'index.html';
                 });
             }
@@ -109,7 +121,7 @@ const profiles = {
         });
     },
 
-    addProfile() {
+    async addProfile() {
         if (this.data.length >= 8) return;
 
         const name = prompt('Enter profile name:');
@@ -126,15 +138,15 @@ const profiles = {
         };
 
         this.data.push(newProfile);
-        this.save();
+        await this.save();
         this.render();
     },
 
-    deleteProfile(id) {
+    async deleteProfile(id) {
         if (!confirm('Are you sure you want to delete this profile?')) return;
         
         this.data = this.data.filter(profile => profile.id !== id);
-        this.save();
+        await this.save();
         this.render();
     }
 };
