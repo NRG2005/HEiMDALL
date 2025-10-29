@@ -11,7 +11,7 @@ FRONTEND_DIR = os.path.abspath(os.path.join(os.path.dirname(__file__), '..', 'fr
 
 app = Flask(__name__,
             template_folder=FRONTEND_DIR,
-            static_folder=None) # <-- This is the correct fix!
+            static_folder=None)
 
 # Secret keys
 app.secret_key = os.getenv('FLASK_SECRET_KEY') 
@@ -106,7 +106,7 @@ def index():
     return render_template('index.html')
 # ...
 
-def fetch_tmdb(endpoint):
+def fetch_tmdb(endpoint, extra_params={}):
     """
     Helper function to fetch data from TMDB API
     """
@@ -114,8 +114,8 @@ def fetch_tmdb(endpoint):
         abort(500, "TMDB API key not configured")
 
     full_url = f"{TMDB_BASE_URL}{endpoint}"
-    # Ensure 'api_key' is the first param for caching, add others
     params = {'api_key': TMDB_API_KEY, 'language': 'en-US'}
+    params.update(extra_params)
 
     try:
         response = requests.get(full_url, params=params)
@@ -168,6 +168,25 @@ def get_top_rated_tv():
         return jsonify({'message': 'Not logged in'}), 401
     data = fetch_tmdb('/tv/top_rated')
     return jsonify(data.get('results', []))
+
+@app.route('/api/search')
+def search_media():
+    if 'username' not in session:
+        return jsonify({'message': 'Not logged in'}), 401
+    
+    query = request.args.get('q')
+    
+    if not query or len(query) < 2:
+        return jsonify([])
+
+    data = fetch_tmdb('/search/multi', {'query': query, 'include_adult': 'false'})
+    
+    filtered_results = [
+        item for item in data.get('results', [])
+        if item.get('media_type') in ['movie', 'tv'] and item.get('poster_path')
+    ]
+
+    return jsonify(filtered_results)
 
 # --- Watch Page Routes ---
 @app.route('/watch/movie/<int:tmdb_id>')

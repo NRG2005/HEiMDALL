@@ -48,7 +48,7 @@
             <!-- Right Side: Search, Profile, etc. -->
             <div class="flex items-center space-x-4 sm:space-x-6">
                 <!-- Search Icon -->
-                <button class="text-gray-300 hover:text-white transition duration-200">
+                <button id="search-open-button" class="text-gray-300 hover:text-white transition duration-200">
                     <svg xmlns="http://www.w3.org/2000/svg" class="h-6 w-6" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
                         <path stroke-linecap="round" stroke-linejoin="round" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z" />
                     </svg>
@@ -62,24 +62,27 @@
                         </svg>
                     </button>
                 </a>
-                
-                <button id="mobile-menu-button" class="md:hidden text-gray-300 hover:text-white transition duration-200">
-                    <svg xmlns="http://www.w3.org/2000/svg" class="h-6 w-6" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
-                        <path stroke-linecap="round" stroke-linejoin="round" d="M4 6h16M4 12h16m-7 6h7" />
-                    </svg>
-                </button>
             </div>
         </nav>
-        
-        <!-- Mobile Menu (hidden by default) -->
-        <div id="mobile-menu" class="hidden md:hidden bg-brand-black bg-opacity-90 px-4 pt-2 pb-4 space-y-2">
-            <a href="#" class="block text-white font-semibold hover:text-gray-300 transition duration-200">Home</a>
-            <a href="#" class="block text-gray-400 hover:text-gray-300 transition duration-200">TV Shows</a>
-            <a href="#" class="block text-gray-400 hover:text-gray-300 transition duration-200">Movies</a>
-            <a href="#" class="block text-gray-400 hover:text-gray-300 transition duration-200">New & Popular</a>
-            <a href="#" class="block text-gray-400 hover:text-gray-300 transition duration-200">My List</a>
-        </div>
     </header>
+
+    <div id="search-overlay" class="hidden fixed inset-0 z-50 bg-brand-black/90 backdrop-blur-sm p-4 pt-20 sm:p-8 sm:pt-24">
+        <button id="search-close-button" class="absolute top-6 right-6 text-gray-400 hover:text-white">
+            <svg xmlns="http://www.w3.org/2000/svg" class="h-8 w-8" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12" />
+            </svg>
+        </button>
+
+        <div class="container mx-auto max-w-4xl">
+            <input type="text" id="search-input" placeholder="Search for movies and TV shows..."
+                   class="w-full p-4 bg-brand-gray border-2 border-brand-light-gray rounded-lg text-white text-xl placeholder-gray-500 focus:outline-none focus:border-brand-red">
+            
+            <h2 id="search-results-heading" class="text-2xl font-bold mt-8 mb-4 hidden">Results</h2>
+            <div id="search-results-list"
+                 class="flex flex-col space-y-2 max-h-[60vh] overflow-y-auto search-results-scrollbar pr-2">
+                 </div>
+        </div>
+    </div>
 
     <!-- Main Content -->
     <main class="pt-20">

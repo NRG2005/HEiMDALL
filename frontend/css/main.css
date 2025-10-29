@@ -20,3 +20,26 @@
 .hero-gradient-left {
     background: linear-gradient(to right, #0b0c0f 10%, rgba(11, 12, 15, 0.5) 70%, rgba(11, 12, 15, 0) 100%);
 }
+
+.search-results-scrollbar::-webkit-scrollbar {
+    width: 8px;
+}
+.search-results-scrollbar::-webkit-scrollbar-track {
+    background: #1a1d23; /* Dark track */
+    border-radius: 4px;
+}
+.search-results-scrollbar::-webkit-scrollbar-thumb {
+    background: #e50914; /* Red thumb */
+    border-radius: 4px;
+}
+.search-results-scrollbar::-webkit-scrollbar-thumb:hover {
+    background: #f40612; /* Brighter red on hover */
+}
+
+.search-dropdown-item img {
+    width: 48px;
+    height: 72px;
+    object-fit: cover;
+    border-radius: 6px;
+    flex-shrink: 0; 
+}
