@@ -43,3 +43,24 @@
     border-radius: 6px;
     flex-shrink: 0; 
 }
+
+.filter-select {
+    width: 100%;
+    padding: 0.75rem 1rem;
+    background-color: #1a1d23; /* brand-gray */
+    border: 2px solid #2c313a; /* brand-light-gray */
+    border-radius: 0.5rem; /* rounded-lg */
+    color: white;
+    appearance: none; /* Removes default OS styling */
+    background-image: url("data:image/svg+xml,%3csvg xmlns='http://www.w3.org/2000/svg' fill='none' viewBox='0 0 20 20'%3e%3cpath stroke='%239CA3AF' stroke-linecap='round' stroke-linejoin='round' stroke-width='1.5' d='M6 8l4 4 4-4'/%3e%3c/svg%3e");
+    background-position: right 0.5rem center;
+    background-repeat: no-repeat;
+    background-size: 1.5em 1.5em;
+    padding-right: 2.5rem; /* Make space for the icon */
+}
+
+.filter-select:focus {
+    outline: none;
+    border-color: #e50914; /* brand-red */
+    box-shadow: 0 0 0 2px rgba(229, 9, 20, 0.5);
+}

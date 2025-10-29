@@ -104,6 +104,12 @@ def index():
     if 'username' not in session:
         return redirect('/login.html')
     return render_template('index.html')
+
+@app.route('/search.html')
+def search_page():
+    if 'username' not in session:
+        return redirect('/login.html')
+    return render_template('search.html')
 # ...
 
 def fetch_tmdb(endpoint, extra_params={}):
@@ -167,6 +173,53 @@ def get_top_rated_tv():
     if 'username' not in session:
         return jsonify({'message': 'Not logged in'}), 401
     data = fetch_tmdb('/tv/top_rated')
+    return jsonify(data.get('results', []))
+
+@app.route('/api/genres/<media_type>')
+def get_genres(media_type):
+    """
+    Fetches the list of genres for either 'movie' or 'tv'.
+    """
+    if 'username' not in session:
+        return jsonify({'message': 'Not logged in'}), 401
+    
+    if media_type not in ['movie', 'tv']:
+        return jsonify({'message': 'Invalid media type'}), 400
+    
+    data = fetch_tmdb(f'/genre/{media_type}/list')
+    return jsonify(data.get('genres', []))
+
+@app.route('/api/discover')
+def discover_media():
+    """
+    Fetches media based on filters (type, genre, year).
+    """
+    if 'username' not in session:
+        return jsonify({'message': 'Not logged in'}), 401
+
+    # Get filter parameters from the request
+    media_type = request.args.get('type', 'movie') # Default to movie
+    genre = request.args.get('genre')
+    year = request.args.get('year')
+    sort_by = request.args.get('sort', 'popularity.desc')
+
+    # Build the endpoint and query parameters
+    endpoint = f'/discover/{media_type}'
+    params = {
+        'sort_by': sort_by,
+        'include_adult': 'false',
+        'page': '1'
+    }
+
+    if genre:
+        params['with_genres'] = genre
+    
+    if media_type == 'movie' and year:
+        params['primary_release_year'] = year
+    elif media_type == 'tv' and year:
+        params['first_air_date_year'] = year
+
+    data = fetch_tmdb(endpoint, extra_params=params)
     return jsonify(data.get('results', []))
 
 @app.route('/api/search')
