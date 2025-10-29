@@ -1,0 +1,61 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>V-Stream | Sign Up</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;900&display=swap" rel="stylesheet">
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    fontFamily: {
+                        inter: ['Inter', 'sans-serif'],
+                    },
+                    colors: {
+                        'brand-black': '#0b0c0f',
+                        'brand-gray': '#1a1d23',
+                        'brand-light-gray': '#2c313a',
+                        'brand-red': '#e50914',
+                    },
+                },
+            },
+        }
+    </script>
+    <link rel="stylesheet" href="css/main.css">
+</head>
+<body class="bg-brand-black text-white font-inter flex items-center justify-center min-h-screen">
+    <div class="w-full max-w-md p-8">
+        <h1 class="text-4xl font-bold text-center mb-8">Create Account</h1>
+        <form id="signupForm" class="space-y-6">
+            <div>
+                <label for="username" class="block text-sm font-medium text-gray-300">Username</label>
+                <input type="text" id="username" name="username" required
+                    class="mt-1 block w-full px-3 py-2 bg-brand-gray border border-brand-light-gray rounded-md text-white focus:outline-none focus:ring-2 focus:ring-brand-red">
+            </div>
+            <div>
+                <label for="password" class="block text-sm font-medium text-gray-300">Password</label>
+                <input type="password" id="password" name="password" required
+                    class="mt-1 block w-full px-3 py-2 bg-brand-gray border border-brand-light-gray rounded-md text-white focus:outline-none focus:ring-2 focus:ring-brand-red">
+            </div>
+            <div>
+                <label for="confirmPassword" class="block text-sm font-medium text-gray-300">Confirm Password</label>
+                <input type="password" id="confirmPassword" name="confirmPassword" required
+                    class="mt-1 block w-full px-3 py-2 bg-brand-gray border border-brand-light-gray rounded-md text-white focus:outline-none focus:ring-2 focus:ring-brand-red">
+            </div>
+            <div>
+                <button type="submit"
+                    class="w-full py-3 px-4 bg-brand-red text-white font-semibold rounded-md hover:bg-red-700 focus:outline-none focus:ring-2 focus:ring-red-500 focus:ring-offset-2 focus:ring-offset-brand-black">
+                    Create Account
+                </button>
+            </div>
+        </form>
+        <div class="mt-6 text-center">
+            <p class="text-gray-400">Already have an account?</p>
+            <a href="/login.html" class="text-brand-red hover:text-red-700 font-semibold">Sign in</a>
+        </div>
+    </div>
+    <script src="js/signup.js"></script>
+</body>
+</html>
