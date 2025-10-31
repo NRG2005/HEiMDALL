@@ -1,7 +1,7 @@
 import csv
 import os
 import json
-
+import bcrypt
 class User:
     def __init__(self):
         self.file_path = os.path.join(os.path.dirname(__file__), 'users.csv')
@@ -17,14 +17,15 @@ class User:
         if not os.path.exists(self.profiles_path):
             with open(self.profiles_path, 'w') as f:
                 json.dump({}, f)
-
+                
     def create_user(self, username, password):
         if self.get_user(username):
             return False, "Username already exists"
         
         with open(self.file_path, 'a', newline='') as f:
             writer = csv.writer(f)
-            writer.writerow([username, password])
+            hashed_password = bcrypt.hashpw(password.encode('utf-8'), bcrypt.gensalt()).decode('utf-8')
+            writer.writerow([username, hashed_password])
         return True, "User created successfully"
 
     def get_user(self, username):
@@ -37,9 +38,18 @@ class User:
 
     def validate_login(self, username, password):
         user = self.get_user(username)
-        if user and user['password'] == password:
-            return True
-        return False
+        if not user:
+            return False
+
+        stored = user.get('password', '')
+        try:
+            if isinstance(stored, str):
+                stored_bytes = stored.encode('utf-8')
+            else:
+                stored_bytes = stored
+            return bcrypt.checkpw(password.encode('utf-8'), stored_bytes)
+        except (ValueError, TypeError):
+            return False
     
     def get_profiles(self, username):
         with open(self.profiles_path, 'r') as f:
