@@ -110,7 +110,17 @@ def search_page():
     if 'username' not in session:
         return redirect('/login.html')
     return render_template('search.html')
-# ...
+
+@app.route('/details/<media_type>/<int:tmdb_id>')
+def details_page(media_type, tmdb_id):
+    if 'username' not in session:
+        return redirect('/login.html')
+    
+    if media_type not in ['movie', 'tv']:
+        abort(404, "Invalid media type")
+        
+    # Just render the template. JS will fetch the data.
+    return render_template('details.html', media_type=media_type, tmdb_id=tmdb_id)
 
 def fetch_tmdb(endpoint, extra_params={}):
     """
@@ -241,6 +251,46 @@ def search_media():
 
     return jsonify(filtered_results)
 
+@app.route('/api/details/<media_type>/<int:tmdb_id>')
+def get_details(media_type, tmdb_id):
+    if 'username' not in session:
+        return jsonify({'message': 'Not logged in'}), 401
+    
+    if media_type not in ['movie', 'tv']:
+        return jsonify({'message': 'Invalid media type'}), 400
+
+    try:
+        # Fetch main details
+        details_data = fetch_tmdb(f'/{media_type}/{tmdb_id}')
+        
+        # Fetch recommendations
+        recommendations_data = fetch_tmdb(f'/{media_type}/{tmdb_id}/recommendations')
+
+        # Combine and send
+        combined_data = {
+            'details': details_data,
+            'recommendations': recommendations_data.get('results', [])
+        }
+        return jsonify(combined_data)
+
+    except Exception as e:
+        # This will catch 404s from fetch_tmdb if the ID is invalid
+        print(f"Error in get_details: {e}")
+        abort(500, "Error fetching details from provider.")
+
+@app.route('/api/tv/<int:tv_id>/season/<int:season_number>')
+def get_season_details(tv_id, season_number):
+    if 'username' not in session:
+        return jsonify({'message': 'Not logged in'}), 401
+    
+    try:
+        # Fetch details for a specific season
+        season_data = fetch_tmdb(f'/tv/{tv_id}/season/{season_number}')
+        return jsonify(season_data)
+    except Exception as e:
+        print(f"Error in get_season_details: {e}")
+        abort(500, "Error fetching season details.")
+
 # --- Watch Page Routes ---
 @app.route('/watch/movie/<int:tmdb_id>')
 def watch_movie(tmdb_id):
@@ -252,15 +302,20 @@ def watch_movie(tmdb_id):
     # Pass the ID and media_type to the template
     return render_template('watch.html', tmdb_id=tmdb_id, media_type='movie')
 
-@app.route('/watch/tv/<int:tmdb_id>')
-def watch_tv(tmdb_id):
+@app.route('/watch/tv/<int:tmdb_id>/s/<int:season_num>/e/<int:episode_num>')
+def watch_tv(tmdb_id, season_num, episode_num):
     """
-    Serves the video player page for TV SHOWS
+    Serves the video player page for a specific TV SHOW episode.
     """
     if 'username' not in session:
         return redirect('/login.html')
-    # Pass the ID and media_type to the template
-    return render_template('watch.html', tmdb_id=tmdb_id, media_type='tv')
+    
+    # Pass all IDs to the template
+    return render_template('watch.html', 
+                           tmdb_id=tmdb_id, 
+                           media_type='tv', 
+                           season_num=season_num, 
+                           episode_num=episode_num)
 
 @app.route('/js/<path:filename>')
 def serve_js(filename):
@@ -275,4 +330,4 @@ def serve_assets(filename):
     return send_from_directory(os.path.join(project_root, 'frontend', 'assets'), filename)
 
 if __name__ == '__main__':
-    app.run(host='0.0.0.0', port=5000, debug=True)
+    app.run(host='127.0.0.1', port=8000, debug=True)

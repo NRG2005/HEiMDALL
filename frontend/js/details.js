@@ -1,0 +1,170 @@
+// frontend/js/details.js
+document.addEventListener('DOMContentLoaded', () => {
+    // Get the media type and ID we embedded in the HTML
+    const tmdbId = window.TMDB_ID;
+    const mediaType = window.MEDIA_TYPE;
+
+    // --- We need this function again (copied from app.js) ---
+    // (This is a great candidate for a shared utils.js file)
+    const createMediaCard = (item, mediaType) => {
+        if (!item.poster_path) return ''; 
+        // We use '../' for the href because we are one level deep (e.g., /details/movie/id)
+        // But our watch routes are /watch/movie/id, so we just need a leading slash
+        const watchUrl = `/watch/${mediaType}/${item.id}`; 
+        const title = item.title || item.name; 
+
+        // We also change the link to be a details link, so clicking a recommendation
+        // takes you to another details page.
+        const detailsUrl = `/details/${mediaType}/${item.id}`;
+
+        return `
+            <a href="${detailsUrl}" class="flex-shrink-0 w-poster-w h-poster-h rounded-lg shadow-lg transform hover:scale-105 hover:z-10 transition-transform duration-300 cursor-pointer">
+                <img src="https://image.tmdb.org/t/p/w500${item.poster_path}" alt="${title}" class="w-full h-full object-cover rounded-lg">
+            </a>
+        `;
+    };
+
+    // Function to format runtime from minutes to "1h 55m"
+    const formatRuntime = (minutes) => {
+        const hours = Math.floor(minutes / 60);
+        const mins = minutes % 60;
+        return `${hours}h ${mins}m`;
+    };
+
+    const createEpisodeListItem = (episode, tvId) => {
+        const stillUrl = episode.still_path 
+            ? `https://image.tmdb.org/t/p/w300${episode.still_path}`
+            : 'https://placehold.co/180x100/1a1d23/e50914?text=Heimdall'; // Placeholder
+
+        // This is the new, specific watch link
+        const playUrl = `/watch/tv/${tvId}/s/${episode.season_number}/e/${episode.episode_number}`;
+
+        return `
+            <div class="episode-item">
+                <img src="${stillUrl}" alt="${episode.name}" class="episode-item-thumbnail">
+                <div class="episode-item-info">
+                    <h4 class="episode-item-title">${episode.episode_number}. ${episode.name}</h4>
+                    <p class="episode-item-overview">${episode.overview || 'No description available.'}</p>
+                </div>
+                <a href="${playUrl}" class="episode-item-play" title="Play Episode">
+                    <svg xmlns="http://www.w3.org/2000/svg" class="h-6 w-6" viewBox="0 0 20 20" fill="currentColor">
+                        <path fill-rule="evenodd" d="M10 18a8 8 0 100-16 8 8 0 000 16zM9.555 7.168A1 1 0 008 8v4a1 1 0 001.555.832l3-2a1 1 0 000-1.664l-3-2z" clip-rule="evenodd" />
+                    </svg>
+                </a>
+            </div>
+        `;
+    };
+
+    // --- NEW: Function to fetch episodes for a season ---
+    const fetchEpisodes = async (tvId, seasonNumber) => {
+        const container = document.getElementById('episode-list-container');
+        container.innerHTML = '<p class="text-gray-400">Loading episodes...</p>';
+
+        try {
+            const response = await fetch(`/api/tv/${tvId}/season/${seasonNumber}`);
+            if (!response.ok) throw new Error('Failed to fetch season');
+
+            const seasonData = await response.json();
+            container.innerHTML = ''; // Clear loading
+
+            if (seasonData.episodes && seasonData.episodes.length > 0) {
+                seasonData.episodes.forEach(episode => {
+                    container.innerHTML += createEpisodeListItem(episode, tvId);
+                });
+            } else {
+                container.innerHTML = '<p class="text-gray-400">No episode data available for this season.</p>';
+            }
+        } catch (error) {
+            console.error('Error fetching episodes:', error);
+            container.innerHTML = '<p class="text-red-500">Error loading episodes.</p>';
+        }
+    };
+
+    // --- NEW: Function to populate the season <select> dropdown ---
+    const populateSeasonSelector = (seasons) => {
+        const selector = document.getElementById('season-selector');
+        
+        // Filter out "Specials" (season_number 0)
+        const validSeasons = seasons.filter(s => s.season_number > 0);
+
+        validSeasons.forEach(season => {
+            const option = document.createElement('option');
+            option.value = season.season_number;
+            option.textContent = season.name;
+            selector.appendChild(option);
+        });
+
+        // Add event listener to fetch new episodes on change
+        selector.addEventListener('change', (e) => {
+            fetchEpisodes(tmdbId, e.target.value);
+        });
+    };
+
+    // --- Main function to fetch and populate data ---
+    // --- MODIFIED: Main function to fetch and populate data ---
+    const loadDetails = async () => {
+        if (!tmdbId || !mediaType) return;
+
+        try {
+            const response = await fetch(`/api/details/${mediaType}/${tmdbId}`);
+            if (!response.ok) {
+                // ... (error handling is unchanged)
+            }
+            const data = await response.json();
+            const details = data.details;
+            const recommendations = data.recommendations;
+
+            // --- (Populate Hero, Meta, Genres, Play Button... all unchanged) ---
+            document.getElementById('details-backdrop').src = `https://image.tmdb.org/t/p/original${details.backdrop_path}`;
+            document.getElementById('details-poster').src = `https://image.tmdb.org/t/p/w500${details.poster_path}`;
+            document.getElementById('details-title').textContent = details.title || details.name;
+            document.getElementById('details-overview').textContent = details.overview;
+            
+            const metaContainer = document.getElementById('details-meta');
+            const releaseDate = details.release_date || details.first_air_date;
+            const year = releaseDate ? new Date(releaseDate).getFullYear() : 'N/A';
+            let metaHTML = `<span class="font-semibold">${year}</span>`;
+            if (mediaType === 'movie' && details.runtime) {
+                metaHTML += `<span>&bull;</span> <span>${formatRuntime(details.runtime)}</span>`;
+            } else if (mediaType === 'tv') {
+                metaHTML += `<span>&bull;</span> <span>${details.number_of_seasons} Season(s)</span>`;
+            }
+            metaContainer.innerHTML = metaHTML;
+
+            const genresContainer = document.getElementById('details-genres');
+            details.genres.slice(0, 3).forEach(genre => {
+                genresContainer.innerHTML += `<span class="genre-tag">${genre.name}</span>`;
+            });
+
+            // --- MODIFIED: Update Play Button for TV Shows ---
+            const playLink = document.getElementById('details-play-link');
+            if (mediaType === 'movie') {
+                playLink.href = `/watch/movie/${tmdbId}`;
+            } else {
+                // Default "Play" button to Season 1, Episode 1
+                playLink.href = `/watch/tv/${tmdbId}/s/1/e/1`;
+            }
+            
+            // --- (Populate Recommendations... unchanged) ---
+            const recContainer = document.getElementById('carousel-recommendations');
+            // ... (rest of recommendation logic)
+
+            // --- NEW: Populate Seasons/Episodes if it's a TV Show ---
+            if (mediaType === 'tv' && details.seasons) {
+                document.getElementById('seasons-section').classList.remove('hidden'); // Show the section
+                populateSeasonSelector(details.seasons);
+                // Automatically fetch episodes for the first valid season
+                const firstSeason = details.seasons.find(s => s.season_number > 0);
+                if (firstSeason) {
+                    fetchEpisodes(tmdbId, firstSeason.season_number);
+                }
+            }
+
+        } catch (error) {
+            console.error('Error loading details:', error);
+        }
+    };
+
+    // --- Load all content ---
+    loadDetails();
+});

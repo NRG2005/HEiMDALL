@@ -54,11 +54,11 @@ document.addEventListener('DOMContentLoaded', () => {
     const createMediaCard = (item, mediaType) => {
         if (!item.poster_path) return ''; 
         const posterUrl = `https://image.tmdb.org/t/p/w500${item.poster_path}`;
-        const watchUrl = `/watch/${mediaType}/${item.id}`; 
+        const detailsUrl = `/details/${mediaType}/${item.id}`;
         const title = item.title || item.name; 
 
         return `
-            <a href="${watchUrl}" class="flex-shrink-0 w-poster-w h-poster-h rounded-lg shadow-lg transform hover:scale-105 hover:z-10 transition-transform duration-300 cursor-pointer">
+            <a href="${detailsUrl}" class="flex-shrink-0 w-poster-w h-poster-h rounded-lg shadow-lg transform hover:scale-105 hover:z-10 transition-transform duration-300 cursor-pointer">
                 <img src="${posterUrl}" alt="${title}" class="w-full h-full object-cover rounded-lg">
             </a>
         `;
@@ -143,7 +143,7 @@ document.addEventListener('DOMContentLoaded', () => {
         titleEl.textContent = title;
         description.textContent = item.overview;
         playLink.href = watchUrl;
-        infoLink.href = watchUrl; // TODO: Link to a details page later
+        infoLink.href = `/details/${mediaType}/${item.id}`;
     };
 
     // --- UPDATED: Load all content when the page is ready ---
