@@ -5,15 +5,24 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Watching...</title>
     <style>
-        /* Simple reset for a full-screen iframe */
         body, html {
             margin: 0;
             padding: 0;
             height: 100%;
             width: 100%;
             overflow: hidden;
-            background-color: #000;
+            background: linear-gradient(135deg, #0c0c0c 0%, #1a1a1a 100%);
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            color: white;
         }
+
+        .video-container {
+            position: relative;
+            width: 100%;
+            height: 100%;
+            background: #000;
+        }
+
         iframe {
             position: absolute;
             top: 0;
@@ -21,6 +30,287 @@
             width: 100%;
             height: 100%;
             border: 0;
+            border-radius: 0;
+        }
+
+        .player-overlay {
+            position: absolute;
+            top: 0;
+            left: 0;
+            right: 0;
+            bottom: 0;
+            background: rgba(0, 0, 0, 0.3);
+            opacity: 0;
+            transition: opacity 0.3s ease;
+            pointer-events: none;
+            z-index: 100;
+        }
+
+        .player-overlay.show {
+            opacity: 1;
+            pointer-events: all;
+        }
+
+        .controls-bar {
+            position: absolute;
+            top: 20px;
+            left: 20px;
+            right: 20px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            z-index: 1000;
+            background: rgba(0, 0, 0, 0.7);
+            backdrop-filter: blur(10px);
+            padding: 15px 20px;
+            border-radius: 12px;
+            border: 1px solid rgba(255, 255, 255, 0.1);
+        }
+
+        .controls-left {
+            display: flex;
+            align-items: center;
+            gap: 15px;
+        }
+
+        .controls-right {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+
+        .control-btn {
+            background: rgba(255, 255, 255, 0.1);
+            color: white;
+            border: none;
+            padding: 10px 16px;
+            border-radius: 8px;
+            cursor: pointer;
+            font-size: 14px;
+            font-weight: 500;
+            transition: all 0.3s ease;
+            backdrop-filter: blur(10px);
+            border: 1px solid rgba(255, 255, 255, 0.1);
+        }
+
+        .control-btn:hover {
+            background: rgba(255, 255, 255, 0.2);
+            transform: translateY(-2px);
+            box-shadow: 0 8px 25px rgba(0, 0, 0, 0.3);
+        }
+
+        .control-btn.primary {
+            background: linear-gradient(135deg, #ff6b6b, #ee5a52);
+            border: none;
+        }
+
+        .control-btn.primary:hover {
+            background: linear-gradient(135deg, #ff5252, #d32f2f);
+        }
+
+        .control-btn.success {
+            background: linear-gradient(135deg, #4caf50, #388e3c);
+            border: none;
+        }
+
+        .control-btn.warning {
+            background: linear-gradient(135deg, #ff9800, #f57c00);
+            border: none;
+        }
+
+        .status-indicator {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            font-size: 14px;
+            font-weight: 500;
+        }
+
+        .status-dot {
+            width: 10px;
+            height: 10px;
+            border-radius: 50%;
+            background: #ff6b6b;
+            animation: pulse 2s infinite;
+        }
+
+        .status-dot.loading {
+            background: #ffa726;
+        }
+
+        .status-dot.success {
+            background: #4caf50;
+            animation: none;
+        }
+
+        .status-dot.error {
+            background: #f44336;
+        }
+
+        @keyframes pulse {
+            0% { opacity: 1; transform: scale(1); }
+            50% { opacity: 0.7; transform: scale(1.2); }
+            100% { opacity: 1; transform: scale(1); }
+        }
+
+        .loading-screen {
+            position: absolute;
+            top: 0;
+            left: 0;
+            right: 0;
+            bottom: 0;
+            background: linear-gradient(135deg, #0c0c0c 0%, #1a1a1a 100%);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            z-index: 999;
+        }
+
+        .loading-content {
+            text-align: center;
+            max-width: 600px;
+            padding: 40px;
+        }
+
+        .loading-spinner {
+            width: 60px;
+            height: 60px;
+            border: 3px solid rgba(255, 255, 255, 0.1);
+            border-top: 3px solid #ff6b6b;
+            border-radius: 50%;
+            animation: spin 1s linear infinite;
+            margin: 0 auto 30px;
+        }
+
+        @keyframes spin {
+            0% { transform: rotate(0deg); }
+            100% { transform: rotate(360deg); }
+        }
+
+        .loading-title {
+            font-size: 24px;
+            font-weight: 600;
+            margin-bottom: 15px;
+            background: linear-gradient(135deg, #ff6b6b, #ffa726);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            background-clip: text;
+        }
+
+        .loading-subtitle {
+            font-size: 16px;
+            opacity: 0.8;
+            margin-bottom: 10px;
+        }
+
+        .loading-url {
+            font-size: 12px;
+            opacity: 0.6;
+            word-break: break-all;
+            background: rgba(255, 255, 255, 0.05);
+            padding: 15px;
+            border-radius: 8px;
+            margin: 20px 0;
+            border: 1px solid rgba(255, 255, 255, 0.1);
+        }
+
+        .loading-steps {
+            margin-top: 20px;
+            text-align: left;
+        }
+
+        .loading-step {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            margin: 10px 0;
+            font-size: 14px;
+        }
+
+        .step-icon {
+            width: 20px;
+            height: 20px;
+            border-radius: 50%;
+            background: rgba(255, 255, 255, 0.1);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 12px;
+        }
+
+        .step-icon.active {
+            background: #ffa726;
+            animation: pulse 1.5s infinite;
+        }
+
+        .step-icon.complete {
+            background: #4caf50;
+        }
+
+        .error-screen {
+            background: linear-gradient(135deg, #1a1a1a 0%, #2c1810 100%);
+        }
+
+        .error-content {
+            text-align: center;
+            max-width: 500px;
+            padding: 40px;
+        }
+
+        .error-icon {
+            font-size: 48px;
+            margin-bottom: 20px;
+            opacity: 0.8;
+        }
+
+        .error-title {
+            font-size: 24px;
+            font-weight: 600;
+            margin-bottom: 15px;
+            color: #ff6b6b;
+        }
+
+        .error-subtitle {
+            font-size: 16px;
+            opacity: 0.8;
+            margin-bottom: 20px;
+        }
+        
+        .movie-info {
+            background: rgba(255, 255, 255, 0.05);
+            padding: 10px 15px;
+            border-radius: 8px;
+            border: 1px solid rgba(255, 255, 255, 0.1);
+        }
+
+        .movie-title {
+            font-weight: 600;
+            margin-bottom: 5px;
+        }
+
+        .movie-id {
+            font-size: 12px;
+            opacity: 0.7;
+        }
+        
+        .error-details {
+            text-align: left;
+            background: rgba(0,0,0,0.2);
+            padding: 15px;
+            border-radius: 8px;
+        }
+
+        .source-status {
+            padding: 5px;
+        }
+
+        .source-status.failed {
+            color: #ff6b6b;
+            opacity: 0.8;
+        }
+
+        .source-status.skipped {
+            opacity: 0.5;
         }
     </style>
 </head>
@@ -28,31 +318,226 @@
     <div id="player-container"></div>
 
     <script>
-        // Get data injected by Flask
-        const tmdbId = {{ tmdb_id }};
-        const mediaType = '{{ media_type }}'; // 'movie' or 'tv'
+        // Configuration - derive values from URL or injected globals
+        let tmdbId;
+        let mediaType; // 'movie' or 'tv'
+        let seasonNum = 1; // For TV shows
+        let episodeNum = 1; // For TV shows
+
+        // 1) Prefer server-injected globals (if template injected them)
+        if (typeof window.TMDB_ID !== 'undefined' && typeof window.MEDIA_TYPE !== 'undefined') {
+            tmdbId = String(window.TMDB_ID);
+            mediaType = String(window.MEDIA_TYPE);
+            if (typeof window.SEASON_NUM !== 'undefined') seasonNum = Number(window.SEASON_NUM) || 1;
+            if (typeof window.EPISODE_NUM !== 'undefined') episodeNum = Number(window.EPISODE_NUM) || 1;
+        } else {
+            // 2) Parse from path: /watch/movie/<id> OR /watch/tv/<id>/s/<season>/e/<episode>
+            const path = window.location.pathname;
+            const movieMatch = path.match(/^\/watch\/movie\/(\d+)/);
+            const tvMatch = path.match(/^\/watch\/tv\/(\d+)\/s\/(\d+)\/e\/(\d+)/);
+
+            if (movieMatch) {
+                mediaType = 'movie';
+                tmdbId = movieMatch[1];
+            } else if (tvMatch) {
+                mediaType = 'tv';
+                tmdbId = tvMatch[1];
+                seasonNum = Number(tvMatch[2]);
+                episodeNum = Number(tvMatch[3]);
+            } else {
+                // 3) Fallback to query params: ?type=movie&id=123&s=1&e=1
+                const params = new URLSearchParams(window.location.search);
+                mediaType = params.get('type') || 'movie';
+                tmdbId = params.get('id') || '533535';
+                seasonNum = Number(params.get('s') || 1);
+                episodeNum = Number(params.get('e') || 1);
+            }
+        }
 
         let embedUrl = '';
+        let currentSourceIndex = 0;
+        let iframeLoadTimeout = null;
 
-        if (mediaType === 'movie') {
-            embedUrl = `https://vidlink.pro/embed/movie?tmdb=${tmdbId}`;
-        } else if (mediaType === 'tv') {
-            // --- MODIFIED: Use specific season/episode numbers ---
-            const seasonNum = {{ season_num }};
-            const episodeNum = {{ episode_num }};
-            embedUrl = `https://vidlink.pro/embed/tv?tmdb=${tmdbId}&s=${seasonNum}&e=${episodeNum}`;
+        // Use Vidlink.pro as the only streaming source
+        function getVidlinkUrl(type, id, season, episode) {
+            if (type === 'movie') {
+                return `https://vidlink.pro/movie/${id}`;
+            } else {
+                return `https://vidlink.pro/tv/${id}/${season}/${episode}`;
+            }
         }
 
-        if (embedUrl) {
+        function loadPlayer() {
+            if (mediaType === 'movie') {
+                embedUrl = getVidlinkUrl('movie', tmdbId);
+            } else if (mediaType === 'tv') {
+                embedUrl = getVidlinkUrl('tv', tmdbId, seasonNum, episodeNum);
+            }
+
+            if (embedUrl) {
+                console.log(`Attempting to load: ${embedUrl}`);
+                renderPlayer(embedUrl);
+            } else {
+                console.error('Could not generate embed URL.');
+                handleIframeError();
+            }
+        }
+
+        function renderPlayer(url) {
             const container = document.getElementById('player-container');
             container.innerHTML = `
-                <iframe 
-                    src="${embedUrl}"
-                    allowfullscreen 
-                    referrerpolicy="origin">
-                </iframe>
+                <div class="video-container">
+                    <iframe 
+                        id="video-player"
+                        src="${url}"
+                        frameborder="0"
+                        allowfullscreen
+                        allow="autoplay; encrypted-media; fullscreen; picture-in-picture"
+                        style="width:100%;height:100%;border:0;">
+                    </iframe>
+                </div>
             `;
         }
+
+        function switchSource() {
+            currentSourceIndex = (currentSourceIndex + 1) % streamingSources.length;
+            const nextSource = streamingSources[currentSourceIndex];
+            
+            console.log(`Switching to source: ${nextSource.name}`);
+            
+            // Clear timeout when manually switching
+            if (iframeLoadTimeout) {
+                clearTimeout(iframeLoadTimeout);
+            }
+            
+            const container = document.getElementById('player-container');
+            container.innerHTML = `
+                <div class="loading-screen">
+                    <div class="loading-content">
+                        <div class="loading-spinner"></div>
+                        <div class="loading-title">Switching Video Source</div>
+                        <div class="loading-subtitle">Loading ${nextSource.name}</div>
+                        
+                        <div class="source-switch-info" style="margin-top: 20px;">
+                            <div>Previous source failed to load</div>
+                            <div style="font-size: 14px; opacity: 0.7; margin-top: 10px;">
+                                Trying source ${currentSourceIndex + 1} of ${streamingSources.length}
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            `;
+            
+            setTimeout(() => {
+                loadPlayer();
+            }, 1000);
+        }
+
+        function goBack() {
+            if (window.history.length > 1) {
+                window.history.back();
+            } else {
+                window.close();
+            }
+        }
+
+        function handleIframeLoad() {
+            console.log('Iframe loaded successfully');
+            
+            // Clear timeout
+            if (iframeLoadTimeout) {
+                clearTimeout(iframeLoadTimeout);
+            }
+            
+            // Hide loading overlay
+            const loadingOverlay = document.getElementById('loading-overlay');
+            if (loadingOverlay) {
+                loadingOverlay.style.display = 'none';
+            }
+            
+            // Update status
+            const statusDot = document.getElementById('status-dot');
+            const statusText = document.getElementById('status-text');
+            
+            if (statusDot) {
+                statusDot.className = 'status-dot success';
+            }
+            if (statusText) {
+                statusText.textContent = 'Video loaded';
+            }
+            
+            // Show success message temporarily
+            setTimeout(() => {
+                if (statusText) {
+                    statusText.textContent = 'Playing';
+                }
+            }, 3000);
+        }
+
+        function handleIframeError() {
+            console.log(`Iframe failed to load source: ${streamingSources[currentSourceIndex].name}`);
+            
+            // Clear timeout
+            if (iframeLoadTimeout) {
+                clearTimeout(iframeLoadTimeout);
+            }
+            
+            const container = document.getElementById('player-container');
+            
+            // Check if we've tried all sources
+            if (currentSourceIndex >= streamingSources.length - 1) {
+                // Show final error screen
+                container.innerHTML = `
+                    <div class="loading-screen error-screen">
+                        <div class="error-content">
+                            <div class="error-icon">⚠️</div>
+                            <div class="error-title">Video Unavailable</div>
+                            <div class="error-subtitle">
+                                We were unable to load the video from any available source.
+                            </div>
+                            
+                            <div class="error-details">
+                                <div style="margin: 20px 0; font-weight: 600;">Sources Attempted:</div>
+                                ${streamingSources.map((s, i) => `
+                                    <div class="source-status ${i <= currentSourceIndex ? 'failed' : 'skipped'}">
+                                        ${s.name} - ${i <= currentSourceIndex ? 'Failed' : 'Not Tried'}
+                                    </div>
+                                `).join('')}
+                            </div>
+                            
+                            <div style="margin-top: 30px; display: flex; gap: 10px; justify-content: center;">
+                                <button onclick="currentSourceIndex = 0; loadPlayer();" class="control-btn primary">
+                                    🔄 Try Again
+                                </button>
+                                <button onclick="goBack()" class="control-btn">
+                                    ← Back
+                                </button>
+                            </div>
+                        </div>
+                    </div>
+                `;
+                return;
+            }
+            
+            // If not, try the next source
+            switchSource();
+        }
+
+        function openInNewTab() {
+            if (embedUrl) {
+                window.open(embedUrl, '_blank');
+            } else {
+                alert("Could not determine the URL to open.");
+            }
+        }
+
+        // Initialize player
+        loadPlayer();
+
+        // Add debugging
+        console.log('Video player initialized');
+        console.log('TMDB ID:', tmdbId);
+        console.log('Media Type:', mediaType);
     </script>
 </body>
 </html>
