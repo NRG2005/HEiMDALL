@@ -92,7 +92,6 @@ def save_profiles():
     if user_model.save_profiles(session['username'], profiles):
         return jsonify({'message': 'Profiles saved successfully'}), 200
     return jsonify({'message': 'Error saving profiles'}), 400
-
 @app.route('/profiles.html')
 def profiles():
     if 'username' not in session:
@@ -328,6 +327,5 @@ def serve_css(filename):
 @app.route('/assets/<path:filename>')
 def serve_assets(filename):
     return send_from_directory(os.path.join(project_root, 'frontend', 'assets'), filename)
-
 if __name__ == '__main__':
     app.run(host='127.0.0.1', port=8000, debug=True)

@@ -36,8 +36,8 @@ document.addEventListener('DOMContentLoaded', () => {
             ? `https://image.tmdb.org/t/p/w300${episode.still_path}`
             : 'https://placehold.co/180x100/1a1d23/e50914?text=Heimdall'; // Placeholder
 
-        // This is the new, specific watch link
-        const playUrl = `/watch/tv/${tvId}/s/${episode.season_number}/e/${episode.episode_number}`;
+        // Redirect directly to Vidrock for TV episodes
+        const playUrl = `https://vidrock.net/tv/${tvId}/${episode.season_number}/${episode.episode_number}`;
 
         return `
             <div class="episode-item">
@@ -46,7 +46,7 @@ document.addEventListener('DOMContentLoaded', () => {
                     <h4 class="episode-item-title">${episode.episode_number}. ${episode.name}</h4>
                     <p class="episode-item-overview">${episode.overview || 'No description available.'}</p>
                 </div>
-                <a href="${playUrl}" class="episode-item-play" title="Play Episode">
+                <a href="${playUrl}" target="_blank" class="episode-item-play" title="Play Episode">
                     <svg xmlns="http://www.w3.org/2000/svg" class="h-6 w-6" viewBox="0 0 20 20" fill="currentColor">
                         <path fill-rule="evenodd" d="M10 18a8 8 0 100-16 8 8 0 000 16zM9.555 7.168A1 1 0 008 8v4a1 1 0 001.555.832l3-2a1 1 0 000-1.664l-3-2z" clip-rule="evenodd" />
                     </svg>
@@ -136,13 +136,15 @@ document.addEventListener('DOMContentLoaded', () => {
                 genresContainer.innerHTML += `<span class="genre-tag">${genre.name}</span>`;
             });
 
-            // --- MODIFIED: Update Play Button for TV Shows ---
+            // --- MODIFIED: Update Play Button to redirect to Vidrock directly ---
             const playLink = document.getElementById('details-play-link');
             if (mediaType === 'movie') {
-                playLink.href = `/watch/movie/${tmdbId}`;
+                playLink.href = `https://vidrock.net/movie/${tmdbId}`;
+                playLink.target = '_blank'; // Open in new tab
             } else {
-                // Default "Play" button to Season 1, Episode 1
-                playLink.href = `/watch/tv/${tmdbId}/s/1/e/1`;
+                // Default "Play" button to Season 1, Episode 1 on Vidrock
+                playLink.href = `https://vidrock.net/tv/${tmdbId}/1/1`;
+                playLink.target = '_blank'; // Open in new tab
             }
             
             // --- (Populate Recommendations... unchanged) ---
