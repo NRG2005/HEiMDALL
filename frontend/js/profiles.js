@@ -145,6 +145,20 @@ const profiles = {
     async deleteProfile(id) {
         if (!confirm('Are you sure you want to delete this profile?')) return;
         
+        // Find the profile name before deleting
+        const profileToDelete = this.data.find(profile => profile.id === id);
+        
+        if (profileToDelete) {
+            // Delete watchlist data for this profile
+            try {
+                await fetch(`/api/watchlist/profile/${encodeURIComponent(profileToDelete.name)}`, {
+                    method: 'DELETE'
+                });
+            } catch (error) {
+                console.error('Error deleting profile watchlist:', error);
+            }
+        }
+        
         this.data = this.data.filter(profile => profile.id !== id);
         await this.save();
         this.render();

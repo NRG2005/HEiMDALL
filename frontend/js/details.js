@@ -4,6 +4,119 @@ document.addEventListener('DOMContentLoaded', () => {
     const tmdbId = window.TMDB_ID;
     const mediaType = window.MEDIA_TYPE;
 
+    // Current item data (populated when details load)
+    let currentItem = null;
+
+    // Get current profile from localStorage
+    function getCurrentProfile() {
+        const profileData = localStorage.getItem('vstream-current-profile');
+        if (profileData) {
+            try {
+                const profile = JSON.parse(profileData);
+                return profile.name || 'default';
+            } catch (e) {
+                return profileData || 'default';
+            }
+        }
+        return 'default';
+    }
+
+    // Check if item is in watchlist
+    async function checkWatchlistStatus() {
+        const profile = getCurrentProfile();
+        try {
+            const response = await fetch(`/api/watchlist?profile=${encodeURIComponent(profile)}`);
+            if (!response.ok) return false;
+
+            const items = await response.json();
+            return items.some(item => item.id === tmdbId);
+        } catch (error) {
+            console.error('Error checking watchlist:', error);
+            return false;
+        }
+    }
+
+    // Update watchlist button UI
+    function updateWatchlistButton(inWatchlist) {
+        const button = document.getElementById('watchlist-button');
+        const addIcon = document.getElementById('watchlist-icon-add');
+        const checkIcon = document.getElementById('watchlist-icon-check');
+        const text = document.getElementById('watchlist-text');
+
+        if (inWatchlist) {
+            addIcon.classList.add('hidden');
+            checkIcon.classList.remove('hidden');
+            button.classList.add('border-brand-red', 'text-brand-red');
+            button.classList.remove('border-brand-light-gray');
+        } else {
+            addIcon.classList.remove('hidden');
+            checkIcon.classList.add('hidden');
+            button.classList.remove('border-brand-red', 'text-brand-red');
+            button.classList.add('border-brand-light-gray');
+        }
+    }
+
+    // Add to watchlist
+    async function addToWatchlist() {
+        if (!currentItem) return;
+
+        const profile = getCurrentProfile();
+        const item = {
+            id: currentItem.id,
+            title: currentItem.title || currentItem.name,
+            media_type: mediaType,
+            poster_path: currentItem.poster_path,
+            backdrop_path: currentItem.backdrop_path
+        };
+
+        try {
+            const response = await fetch('/api/watchlist', {
+                method: 'POST',
+                headers: {
+                    'Content-Type': 'application/json'
+                },
+                body: JSON.stringify({ profile, item })
+            });
+
+            if (response.ok) {
+                updateWatchlistButton(true);
+            } else {
+                console.error('Failed to add to watchlist');
+            }
+        } catch (error) {
+            console.error('Error adding to watchlist:', error);
+        }
+    }
+
+    // Remove from watchlist
+    async function removeFromWatchlist() {
+        const profile = getCurrentProfile();
+
+        try {
+            const response = await fetch(`/api/watchlist/${tmdbId}?profile=${encodeURIComponent(profile)}`, {
+                method: 'DELETE'
+            });
+
+            if (response.ok) {
+                updateWatchlistButton(false);
+            } else {
+                console.error('Failed to remove from watchlist');
+            }
+        } catch (error) {
+            console.error('Error removing from watchlist:', error);
+        }
+    }
+
+    // Toggle watchlist
+    async function toggleWatchlist() {
+        const inWatchlist = await checkWatchlistStatus();
+        if (inWatchlist) {
+            await removeFromWatchlist();
+        } else {
+            await addToWatchlist();
+        }
+    }
+
     // --- We need this function again (copied from app.js) ---
     // (This is a great candidate for a shared utils.js file)
     const createMediaCard = (item, mediaType) => {
@@ -114,6 +227,9 @@ document.addEventListener('DOMContentLoaded', () => {
             const details = data.details;
             const recommendations = data.recommendations;
 
+            // Store current item for watchlist
+            currentItem = details;
+
             // --- (Populate Hero, Meta, Genres, Play Button... all unchanged) ---
             document.getElementById('details-backdrop').src = `https://image.tmdb.org/t/p/original${details.backdrop_path}`;
             document.getElementById('details-poster').src = `https://image.tmdb.org/t/p/w500${details.poster_path}`;
@@ -147,6 +263,10 @@ document.addEventListener('DOMContentLoaded', () => {
                 playLink.target = '_blank'; // Open in new tab
             }
             
+            // Check watchlist status and update button
+            const inWatchlist = await checkWatchlistStatus();
+            updateWatchlistButton(inWatchlist);
+
             // --- (Populate Recommendations... unchanged) ---
             const recContainer = document.getElementById('carousel-recommendations');
             // ... (rest of recommendation logic)
@@ -166,6 +286,9 @@ document.addEventListener('DOMContentLoaded', () => {
             console.error('Error loading details:', error);
         }
     };
+
+    // Add watchlist button click handler
+    document.getElementById('watchlist-button').addEventListener('click', toggleWatchlist);
 
     // --- Load all content ---
     loadDetails();
