@@ -417,5 +417,23 @@ def remove_from_watchlist(item_id):
     
     return jsonify({'message': 'Removed from watchlist'}), 200
 
+@app.route('/api/watchlist/profile/<profile_name>', methods=['DELETE'])
+def delete_profile_watchlist(profile_name):
+    """Delete all watchlist data for a specific profile"""
+    if 'username' not in session:
+        return jsonify({'message': 'Not logged in'}), 401
+    
+    username = session['username']
+    user_key = f"{username}:{profile_name}"
+    
+    watchlist_data = load_watchlist()
+    
+    if user_key in watchlist_data:
+        del watchlist_data[user_key]
+        save_watchlist(watchlist_data)
+        return jsonify({'message': 'Profile watchlist deleted'}), 200
+    
+    return jsonify({'message': 'No watchlist data found'}), 200
+
 if __name__ == '__main__':
     app.run(host='127.0.0.1', port=8000, debug=True)
