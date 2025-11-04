@@ -70,7 +70,7 @@ document.addEventListener('DOMContentLoaded', () => {
 
         // Use a smaller poster size (w92 is perfect for lists)
         const posterUrl = `https://image.tmdb.org/t/p/w92${item.poster_path}`;
-        const watchUrl = `/watch/${mediaType}/${item.id}`;
+        const detailsUrl = `/details/${mediaType}/${item.id}`;
         const title = item.title || item.name;
         
         const releaseDate = item.release_date || item.first_air_date;
@@ -78,7 +78,7 @@ document.addEventListener('DOMContentLoaded', () => {
         
         // Tailwind classes + the custom class from main.css for the img
         return `
-            <a href="${watchUrl}" 
+            <a href="${detailsUrl}" 
                class="flex items-center p-2 bg-brand-gray rounded-lg hover:bg-brand-light-gray transition-colors duration-200">
                 
                 <img class="search-dropdown-item" src="${posterUrl}" alt="${title}"> 
