@@ -136,13 +136,21 @@ document.addEventListener('DOMContentLoaded', () => {
         const infoLink = document.getElementById('hero-info-link');
 
         const backdropUrl = `https://image.tmdb.org/t/p/original${item.backdrop_path}`;
-        const watchUrl = `/watch/${mediaType}/${item.id}`;
         const title = item.title || item.name; // Use title or name
 
         bgImage.src = backdropUrl;
         titleEl.textContent = title;
         description.textContent = item.overview;
-        playLink.href = watchUrl;
+        
+        // Redirect to Vidrock directly
+        if (mediaType === 'movie') {
+            playLink.href = `https://vidrock.net/movie/${item.id}`;
+        } else {
+            // For TV shows, default to S1E1
+            playLink.href = `https://vidrock.net/tv/${item.id}/1/1`;
+        }
+        playLink.target = '_blank'; // Open in new tab
+        
         infoLink.href = `/details/${mediaType}/${item.id}`;
     };
 
