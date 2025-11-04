@@ -327,5 +327,95 @@ def serve_css(filename):
 @app.route('/assets/<path:filename>')
 def serve_assets(filename):
     return send_from_directory(os.path.join(project_root, 'frontend', 'assets'), filename)
+
+# --- Watchlist Routes ---
+import json
+
+WATCHLIST_FILE = os.path.join(os.path.dirname(__file__), 'models', 'watchlist.json')
+
+def load_watchlist():
+    """Load watchlist data from JSON file"""
+    try:
+        with open(WATCHLIST_FILE, 'r') as f:
+            return json.load(f)
+    except (FileNotFoundError, json.JSONDecodeError):
+        return {}
+
+def save_watchlist(data):
+    """Save watchlist data to JSON file"""
+    with open(WATCHLIST_FILE, 'w') as f:
+        json.dump(data, f, indent=2)
+
+@app.route('/watchlist.html')
+def watchlist_page():
+    """Serve the watchlist page"""
+    if 'username' not in session:
+        return redirect('/login.html')
+    return render_template('watchlist.html')
+
+@app.route('/api/watchlist', methods=['GET'])
+def get_watchlist():
+    """Get watchlist items for current user and profile"""
+    if 'username' not in session:
+        return jsonify({'message': 'Not logged in'}), 401
+    
+    username = session['username']
+    profile = request.args.get('profile', 'default')
+    
+    watchlist_data = load_watchlist()
+    user_key = f"{username}:{profile}"
+    
+    return jsonify(watchlist_data.get(user_key, [])), 200
+
+@app.route('/api/watchlist', methods=['POST'])
+def add_to_watchlist():
+    """Add an item to the watchlist"""
+    if 'username' not in session:
+        return jsonify({'message': 'Not logged in'}), 401
+    
+    username = session['username']
+    data = request.get_json()
+    profile = data.get('profile', 'default')
+    item = data.get('item')
+    
+    if not item:
+        return jsonify({'message': 'No item provided'}), 400
+    
+    watchlist_data = load_watchlist()
+    user_key = f"{username}:{profile}"
+    
+    if user_key not in watchlist_data:
+        watchlist_data[user_key] = []
+    
+    # Check if item already exists
+    existing_ids = [i['id'] for i in watchlist_data[user_key]]
+    if item['id'] not in existing_ids:
+        watchlist_data[user_key].append(item)
+        save_watchlist(watchlist_data)
+        return jsonify({'message': 'Added to watchlist'}), 200
+    
+    return jsonify({'message': 'Already in watchlist'}), 200
+
+@app.route('/api/watchlist/<int:item_id>', methods=['DELETE'])
+def remove_from_watchlist(item_id):
+    """Remove an item from the watchlist"""
+    if 'username' not in session:
+        return jsonify({'message': 'Not logged in'}), 401
+    
+    username = session['username']
+    profile = request.args.get('profile', 'default')
+    
+    watchlist_data = load_watchlist()
+    user_key = f"{username}:{profile}"
+    
+    if user_key in watchlist_data:
+        watchlist_data[user_key] = [
+            item for item in watchlist_data[user_key] 
+            if item['id'] != item_id
+        ]
+        save_watchlist(watchlist_data)
+    
+    return jsonify({'message': 'Removed from watchlist'}), 200
+
 if __name__ == '__main__':
     app.run(host='127.0.0.1', port=8000, debug=True)
