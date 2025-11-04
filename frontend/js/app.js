@@ -70,7 +70,7 @@ document.addEventListener('DOMContentLoaded', () => {
 
         // Use a smaller poster size (w92 is perfect for lists)
         const posterUrl = `https://image.tmdb.org/t/p/w92${item.poster_path}`;
-        const watchUrl = `/watch/${mediaType}/${item.id}`;
+        const detailsUrl = `/details/${mediaType}/${item.id}`;
         const title = item.title || item.name;
         
         const releaseDate = item.release_date || item.first_air_date;
@@ -78,7 +78,7 @@ document.addEventListener('DOMContentLoaded', () => {
         
         // Tailwind classes + the custom class from main.css for the img
         return `
-            <a href="${watchUrl}" 
+            <a href="${detailsUrl}" 
                class="flex items-center p-2 bg-brand-gray rounded-lg hover:bg-brand-light-gray transition-colors duration-200">
                 
                 <img class="search-dropdown-item" src="${posterUrl}" alt="${title}"> 
@@ -136,13 +136,21 @@ document.addEventListener('DOMContentLoaded', () => {
         const infoLink = document.getElementById('hero-info-link');
 
         const backdropUrl = `https://image.tmdb.org/t/p/original${item.backdrop_path}`;
-        const watchUrl = `/watch/${mediaType}/${item.id}`;
         const title = item.title || item.name; // Use title or name
 
         bgImage.src = backdropUrl;
         titleEl.textContent = title;
         description.textContent = item.overview;
-        playLink.href = watchUrl;
+        
+        // Redirect to Vidrock directly
+        if (mediaType === 'movie') {
+            playLink.href = `https://vidrock.net/movie/${item.id}`;
+        } else {
+            // For TV shows, default to S1E1
+            playLink.href = `https://vidrock.net/tv/${item.id}/1/1`;
+        }
+        playLink.target = '_blank'; // Open in new tab
+        
         infoLink.href = `/details/${mediaType}/${item.id}`;
     };
 
