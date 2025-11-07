@@ -269,7 +269,25 @@ document.addEventListener('DOMContentLoaded', () => {
 
             // --- (Populate Recommendations... unchanged) ---
             const recContainer = document.getElementById('carousel-recommendations');
-            // ... (rest of recommendation logic)
+            const spinner = document.getElementById('recommendations-spinner');
+            if (spinner) spinner.style.display = 'flex';
+            recContainer.innerHTML = '';
+
+            try {
+                if (Array.isArray(recommendations) && recommendations.length > 0) {
+                    recommendations.forEach(item => {
+                        const recMediaType = item.media_type || mediaType;
+                        recContainer.innerHTML += createMediaCard(item, recMediaType);
+                    });
+                } else {
+                    recContainer.innerHTML = '<p class="text-gray-400">No recommendations available.</p>';
+                }
+            } catch (e) {
+                recContainer.innerHTML = '<p class="text-gray-400">Error loading recommendations.</p>';
+            } finally {
+                // hide spinner once we've attempted to render
+                if (spinner) spinner.style.display = 'none';
+            }
 
             // --- NEW: Populate Seasons/Episodes if it's a TV Show ---
             if (mediaType === 'tv' && details.seasons) {
