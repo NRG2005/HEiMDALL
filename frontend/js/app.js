@@ -97,6 +97,8 @@ document.addEventListener('DOMContentLoaded', () => {
         const container = document.getElementById(containerId);
         if (!container) return;
 
+        container.innerHTML = '<div class="w-full flex justify-center items-center py-12"><div class="spinner"></div></div>';
+
         try {
             const response = await fetch(apiEndpoint);
             if (!response.ok) {
@@ -111,12 +113,16 @@ document.addEventListener('DOMContentLoaded', () => {
             container.innerHTML = '';
             
             // Populate carousel
-            items.forEach(item => {
-                container.innerHTML += createMediaCard(item, mediaType);
-            });
+            if (Array.isArray(items) && items.length > 0) {
+                items.forEach(item => {
+                    container.innerHTML += createMediaCard(item, mediaType);
+                });
+            } else {
+                container.innerHTML = '<p class="text-gray-400">No titles found.</p>';
+            }
             
             // Return first item for the hero section
-            return items[0]; 
+            return Array.isArray(items) && items.length > 0 ? items[0] : null; 
 
         } catch (error) {
             console.error(`Error fetching ${apiEndpoint}:`, error);
