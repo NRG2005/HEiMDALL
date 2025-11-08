@@ -10,11 +10,12 @@ document.addEventListener('DOMContentLoaded', () => {
     const createMediaCard = (item, mediaType) => {
         if (!item.poster_path) return ''; 
         const posterUrl = `https://image.tmdb.org/t/p/w500${item.poster_path}`;
-        const watchUrl = `https://vidrock.net/${mediaType}/${item.id}`; 
+        // Link to details page instead of direct player
+        const detailsUrl = `/details/${mediaType}/${item.id}`; 
         const title = item.title || item.name; 
 
         return `
-            <a href="${watchUrl}" class="flex-shrink-0 w-poster-w h-poster-h rounded-lg shadow-lg transform hover:scale-105 hover:z-10 transition-transform duration-300 cursor-pointer">
+            <a href="${detailsUrl}" class="flex-shrink-0 w-poster-w h-poster-h rounded-lg shadow-lg transform hover:scale-105 hover:z-10 transition-transform duration-300 cursor-pointer">
                 <img src="${posterUrl}" alt="${title}" class="w-full h-full object-cover rounded-lg">
             </a>
         `;
