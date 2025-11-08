@@ -122,8 +122,7 @@ document.addEventListener('DOMContentLoaded', () => {
     const createMediaCard = (item, mediaType) => {
         if (!item.poster_path) return ''; 
         // We use '../' for the href because we are one level deep (e.g., /details/movie/id)
-        // But our watch routes are /watch/movie/id, so we just need a leading slash
-        const watchUrl = `/watch/${mediaType}/${item.id}`; 
+        const watchUrl = `https://vidrock.net/${mediaType}/${item.id}`; 
         const title = item.title || item.name; 
 
         // We also change the link to be a details link, so clicking a recommendation
@@ -214,7 +213,6 @@ document.addEventListener('DOMContentLoaded', () => {
     };
 
     // --- Main function to fetch and populate data ---
-    // --- MODIFIED: Main function to fetch and populate data ---
     const loadDetails = async () => {
         if (!tmdbId || !mediaType) return;
 
