@@ -10,7 +10,7 @@ document.addEventListener('DOMContentLoaded', () => {
     const createMediaCard = (item, mediaType) => {
         if (!item.poster_path) return ''; 
         const posterUrl = `https://image.tmdb.org/t/p/w500${item.poster_path}`;
-        const watchUrl = `/watch/${mediaType}/${item.id}`; 
+        const watchUrl = `https://vidrock.net/${mediaType}/${item.id}`; 
         const title = item.title || item.name; 
 
         return `
