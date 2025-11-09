@@ -201,7 +201,7 @@ def get_genres(media_type):
 @app.route('/api/discover')
 def discover_media():
     """
-    Fetches media based on filters (type, genre, year).
+    Fetches media based on filters (type, genre, year, page).
     """
     if 'username' not in session:
         return jsonify({'message': 'Not logged in'}), 401
@@ -211,13 +211,14 @@ def discover_media():
     genre = request.args.get('genre')
     year = request.args.get('year')
     sort_by = request.args.get('sort', 'popularity.desc')
+    page = request.args.get('page', '1') # Support pagination
 
     # Build the endpoint and query parameters
     endpoint = f'/discover/{media_type}'
     params = {
         'sort_by': sort_by,
         'include_adult': 'false',
-        'page': '1'
+        'page': page
     }
 
     if genre:
@@ -229,7 +230,12 @@ def discover_media():
         params['first_air_date_year'] = year
 
     data = fetch_tmdb(endpoint, extra_params=params)
-    return jsonify(data.get('results', []))
+    # Return both results and pagination info
+    return jsonify({
+        'results': data.get('results', []),
+        'page': data.get('page', 1),
+        'total_pages': data.get('total_pages', 1)
+    })
 
 @app.route('/api/search')
 def search_media():
