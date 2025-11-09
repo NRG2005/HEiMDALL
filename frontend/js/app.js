@@ -183,8 +183,10 @@ document.addEventListener('DOMContentLoaded', () => {
         fetchAndBuildCarousel('/api/tv/popular', 'carousel-popular-tv', 'tv');
     };
 
-    // Run the function to load all content
-    loadBrowseContent();
+    // Run the function to load all content (only on index page)
+    if (document.getElementById('carousel-trending-movies')) {
+        loadBrowseContent();
+    }
 
     // --- MODIFIED: Search Feature Logic ---
     const searchOpenBtn = document.getElementById('search-open-button');
@@ -192,14 +194,14 @@ document.addEventListener('DOMContentLoaded', () => {
     const searchOverlay = document.getElementById('search-overlay');
     const searchInput = document.getElementById('search-input');
     const searchResultsList = document.getElementById('search-results-list'); 
-    const searchResultsHeading = document.getElementById('search-results-heading');
+    const searchResultsHeading = document.getElementById('search-results-heading'); // May not exist on all pages
 
     // Function to perform the actual search
     const performSearch = async (query) => {
         // Clear list and hide heading if query is too short
         if (query.length < 2) {
-            searchResultsList.innerHTML = '';
-            searchResultsHeading.classList.add('hidden');
+            if (searchResultsList) searchResultsList.innerHTML = '';
+            if (searchResultsHeading) searchResultsHeading.classList.add('hidden');
             return;
         }
 
@@ -212,22 +214,24 @@ document.addEventListener('DOMContentLoaded', () => {
             }
             const results = await response.json();
             
-            searchResultsList.innerHTML = ''; // Clear previous results
-            if (Array.isArray(results) && results.length > 0) {
-                searchResultsHeading.classList.remove('hidden');
-                results.forEach(item => {
-                    // MODIFIED: Use the new dropdown item function
-                    searchResultsList.innerHTML += createSearchDropdownItem(item); 
-                });
-            } else {
-                searchResultsHeading.classList.remove('hidden');
-                searchResultsList.innerHTML = '<p class="text-gray-400 col-span-full text-center">No results found.</p>'; // MODIFIED
+            if (searchResultsList) {
+                searchResultsList.innerHTML = ''; // Clear previous results
+                if (Array.isArray(results) && results.length > 0) {
+                    if (searchResultsHeading) searchResultsHeading.classList.remove('hidden');
+                    results.forEach(item => {
+                        // MODIFIED: Use the new dropdown item function
+                        searchResultsList.innerHTML += createSearchDropdownItem(item); 
+                    });
+                } else {
+                    if (searchResultsHeading) searchResultsHeading.classList.remove('hidden');
+                    searchResultsList.innerHTML = '<p class="text-gray-400 col-span-full text-center">No results found.</p>'; // MODIFIED
+                }
             }
 
         } catch (error) {
             console.error('Error performing search:', error);
-            searchResultsHeading.classList.remove('hidden');
-            searchResultsList.innerHTML = '<p class="text-gray-400 col-span-full text-center">Error loading results.</p>'; // MODIFIED
+            if (searchResultsHeading) searchResultsHeading.classList.remove('hidden');
+            if (searchResultsList) searchResultsList.innerHTML = '<p class="text-gray-400 col-span-full text-center">Error loading results.</p>'; // MODIFIED
         }
     };
 
@@ -245,9 +249,9 @@ document.addEventListener('DOMContentLoaded', () => {
     if (searchCloseBtn && searchOverlay) {
         searchCloseBtn.addEventListener('click', () => {
             searchOverlay.classList.add('hidden');
-            searchInput.value = ''; // Clear input on close
-            searchResultsList.innerHTML = ''; // Clear results on close
-            searchResultsHeading.classList.add('hidden');
+            if (searchInput) searchInput.value = ''; // Clear input on close
+            if (searchResultsList) searchResultsList.innerHTML = ''; // Clear results on close
+            if (searchResultsHeading) searchResultsHeading.classList.add('hidden');
         });
     }
 
@@ -257,4 +261,14 @@ document.addEventListener('DOMContentLoaded', () => {
             debouncedSearch(e.target.value);
         });
     }
+
+    // Close search overlay with Escape key
+    document.addEventListener('keydown', (e) => {
+        if (e.key === 'Escape' && searchOverlay && !searchOverlay.classList.contains('hidden')) {
+            searchOverlay.classList.add('hidden');
+            if (searchInput) searchInput.value = '';
+            if (searchResultsList) searchResultsList.innerHTML = '';
+            if (searchResultsHeading) searchResultsHeading.classList.add('hidden');
+        }
+    });
 });
