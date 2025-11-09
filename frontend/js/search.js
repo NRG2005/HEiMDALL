@@ -5,6 +5,11 @@ document.addEventListener('DOMContentLoaded', () => {
     const filterButton = document.getElementById('filter-button');
     const resultsGrid = document.getElementById('discover-results-grid');
 
+    // Pagination state
+    let currentPage = 1;
+    let totalPages = 1;
+    let isLoading = false;
+
     // --- We need this function again (copied from app.js) ---
     // (Ideally, this would be in a shared utils.js file)
     const createMediaCard = (item, mediaType) => {
@@ -56,7 +61,10 @@ document.addEventListener('DOMContentLoaded', () => {
     };
 
     // --- Perform the Discover Search ---
-    const performDiscoverSearch = async () => {
+    const performDiscoverSearch = async (append = false) => {
+        if (isLoading) return;
+        isLoading = true;
+
         const type = typeSelect.value;
         const genre = genreSelect.value;
         const year = yearSelect.value;
@@ -64,22 +72,39 @@ document.addEventListener('DOMContentLoaded', () => {
         // Build the query string
         const params = new URLSearchParams({
             type: type,
-            sort: 'popularity.desc'
+            sort: 'popularity.desc',
+            page: currentPage.toString()
         });
         if (genre) params.append('genre', genre);
         if (year) params.append('year', year);
 
-        resultsGrid.innerHTML = '<p class="col-span-full text-center">Loading...</p>';
+        // Show loading indicator
+        const loadMoreBtn = document.getElementById('load-more-btn');
+        if (loadMoreBtn) {
+            loadMoreBtn.disabled = true;
+            loadMoreBtn.innerHTML = '<div class="spinner mx-auto"></div>';
+        }
+
+        if (!append) {
+            resultsGrid.innerHTML = '<p class="col-span-full text-center">Loading...</p>';
+        }
 
         try {
             const response = await fetch(`/api/discover?${params.toString()}`);
             if (!response.ok) throw new Error('Search failed');
 
-            const results = await response.json();
-            resultsGrid.innerHTML = ''; // Clear loading message
+            const data = await response.json();
+            const results = data.results || [];
+            
+            totalPages = data.total_pages || 1;
 
-            if (results.length === 0) {
+            if (!append) {
+                resultsGrid.innerHTML = ''; // Clear loading message
+            }
+
+            if (results.length === 0 && !append) {
                 resultsGrid.innerHTML = '<p class="col-span-full text-center">No results found for these filters.</p>';
+                hideLoadMoreButton();
                 return;
             }
 
@@ -87,18 +112,70 @@ document.addEventListener('DOMContentLoaded', () => {
                 resultsGrid.innerHTML += createMediaCard(item, type);
             });
 
+            // Show or hide the Load More button
+            updateLoadMoreButton();
+
         } catch (error) {
             console.error('Error performing discover search:', error);
-            resultsGrid.innerHTML = '<p class="col-span-full text-center">Error loading results.</p>';
+            if (!append) {
+                resultsGrid.innerHTML = '<p class="col-span-full text-center">Error loading results.</p>';
+            }
+            hideLoadMoreButton();
+        } finally {
+            isLoading = false;
+        }
+    };
+
+    // --- Update Load More Button Visibility ---
+    const updateLoadMoreButton = () => {
+        let loadMoreBtn = document.getElementById('load-more-btn');
+        
+        if (!loadMoreBtn) {
+            // Create the button if it doesn't exist
+            const container = resultsGrid.parentElement;
+            const btnWrapper = document.createElement('div');
+            btnWrapper.className = 'flex justify-center mt-8 mb-8';
+            btnWrapper.innerHTML = `
+                <button id="load-more-btn" class="px-8 py-3 bg-brand-red text-white text-lg font-bold rounded-lg shadow-lg hover:bg-f40612 transition duration-300 transform hover:scale-105">
+                    Load More
+                </button>
+            `;
+            container.appendChild(btnWrapper);
+            loadMoreBtn = document.getElementById('load-more-btn');
+            
+            // Add event listener
+            loadMoreBtn.addEventListener('click', () => {
+                currentPage++;
+                performDiscoverSearch(true);
+            });
+        }
+
+        // Show/hide based on pagination
+        if (currentPage >= totalPages) {
+            loadMoreBtn.style.display = 'none';
+        } else {
+            loadMoreBtn.style.display = 'block';
+            loadMoreBtn.disabled = false;
+            loadMoreBtn.textContent = 'Load More';
+        }
+    };
+
+    const hideLoadMoreButton = () => {
+        const loadMoreBtn = document.getElementById('load-more-btn');
+        if (loadMoreBtn) {
+            loadMoreBtn.style.display = 'none';
         }
     };
 
     // --- Event Listeners ---
     typeSelect.addEventListener('change', populateGenres); // Update genres when type changes
-    filterButton.addEventListener('click', performDiscoverSearch);
+    filterButton.addEventListener('click', () => {
+        currentPage = 1; // Reset to page 1 on new search
+        performDiscoverSearch(false);
+    });
 
     // --- Initial Page Load ---
     populateYears();
     populateGenres(); // Populate genres for the default type (movies)
-    performDiscoverSearch(); // Perform an initial search on page load
+    performDiscoverSearch(false); // Perform an initial search on page load
 });
