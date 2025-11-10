@@ -1,6 +1,6 @@
 {
   "name": "heimdall",
-  "version": "1.0.5",
+  "version": "1.0.6",
   "description": "OTT Platform",
   "main": "electron/main.js",
   "scripts": {
@@ -45,6 +45,10 @@
         "from": "python-build/dist/heimdall-backend",
         "to": "heimdall-backend",
         "filter": ["**/*"]
+      },
+      {
+        "from": ".env",
+        "to": "heimdall-backend/.env"
       }
     ],
     "win": {
