@@ -95,8 +95,12 @@ def main():
 
     if started:
         print(f'Application running at {url}')
-        # Open the default browser to the app
-        webbrowser.open(url)
+        # Only open the default browser when explicitly requested via
+        # environment variable OPEN_BROWSER (useful for local testing).
+        # By default (including when started by Electron) we DO NOT open the
+        # system browser so the Electron UI can host the app.
+        if os.environ.get('OPEN_BROWSER', '').lower() in ('1', 'true', 'yes'):
+            webbrowser.open(url)
     else:
         print('Server failed to start within timeout. Check logs for details.')
 

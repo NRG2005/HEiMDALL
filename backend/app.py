@@ -30,6 +30,9 @@ TMDB_BASE_URL = "https://api.themoviedb.org/3"
 # Initialize the User model
 from .models.user import User
 user_model = User()
+print(f"Heimdall data dir: {getattr(user_model, 'app_data_dir', 'unknown')}")
+print(f"User file: {user_model.file_path}")
+print(f"Profiles file: {user_model.profiles_path}")
 
 # ... (All your user/login/profile routes remain exactly the same) ...
 # ...
@@ -53,8 +56,16 @@ def login():
     data = request.get_json()
     username = data.get('username')
     password = data.get('password')
-    
-    if user_model.validate_login(username, password):
+    print(f"Login attempt for user: {username}")
+    user = user_model.get_user(username)
+    print(f"Found user: {bool(user)}")
+    if user is not None:
+        print(f"Stored password (raw): {user.get('password')}")
+
+    valid = user_model.validate_login(username, password)
+    print(f"Password valid: {valid}")
+
+    if valid:
         session['username'] = username
         return jsonify({'message': 'Login successful'}), 200
     return jsonify({'message': 'Invalid credentials'}), 401
@@ -346,7 +357,55 @@ def serve_assets(filename):
 # --- Watchlist Routes ---
 import json
 
-WATCHLIST_FILE = os.path.join(os.path.dirname(__file__), 'models', 'watchlist.json')
+# Choose data directory (portable-first): prefer exe folder when frozen and writable,
+# otherwise fall back to per-user AppData. This mirrors the logic in models.user.
+def choose_data_dir():
+    env_override = os.getenv('HEIMDALL_DATA_DIR')
+    if env_override:
+        return env_override
+
+    if getattr(sys, 'frozen', False):
+        exe_dir = os.path.dirname(sys.executable)
+        force_portable = os.getenv('HEIMDALL_PORTABLE', '') in ('1', 'true', 'yes')
+        if os.access(exe_dir, os.W_OK) or force_portable:
+            return exe_dir
+
+    # Fallback to per-user AppData / home
+    base = os.getenv('APPDATA') or os.path.expanduser('~')
+    data_dir = os.path.join(base, 'Heimdall')
+    return data_dir
+
+
+DATA_DIR = choose_data_dir()
+os.makedirs(DATA_DIR, exist_ok=True)
+
+WATCHLIST_FILE = os.path.join(DATA_DIR, 'watchlist.json')
+
+# If we're using the exe folder as DATA_DIR but legacy data exists in AppData,
+# migrate existing files so users keep their data after upgrading.
+def migrate_legacy_appdata_if_needed(target_dir):
+    legacy_base = os.getenv('APPDATA') or os.path.expanduser('~')
+    legacy_dir = os.path.join(legacy_base, 'Heimdall')
+    if os.path.abspath(legacy_dir) == os.path.abspath(target_dir):
+        return
+
+    try:
+        if os.path.isdir(legacy_dir):
+            for filename in ('users.csv', 'profiles.json', 'watchlist.json'):
+                src = os.path.join(legacy_dir, filename)
+                dst = os.path.join(target_dir, filename)
+                if os.path.exists(src) and not os.path.exists(dst):
+                    try:
+                        import shutil
+                        shutil.copy2(src, dst)
+                        print(f'Migrated {src} -> {dst}')
+                    except Exception as e:
+                        print(f'Failed to migrate {src} -> {dst}: {e}')
+    except Exception as e:
+        print('Migration check failed:', e)
+
+
+migrate_legacy_appdata_if_needed(DATA_DIR)
 
 def load_watchlist():
     """Load watchlist data from JSON file"""
@@ -451,4 +510,12 @@ def delete_profile_watchlist(profile_name):
     return jsonify({'message': 'No watchlist data found'}), 200
 
 if __name__ == '__main__':
-    app.run(host='127.0.0.1', port=8000, debug=True)
+    # Prefer waitress for a stable single-process server (no reloader).
+    try:
+        from waitress import serve
+        print('Starting waitress server on 127.0.0.1:8000')
+        serve(app, host='127.0.0.1', port=8000)
+    except Exception:
+        # Fall back to Flask dev server if waitress isn't available.
+        print('Waitress not available, starting Flask dev server (debug=False)')
+        app.run(host='127.0.0.1', port=8000, debug=False)
