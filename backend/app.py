@@ -23,7 +23,8 @@ app = Flask(__name__,
             static_url_path='')
 
 # Secret keys
-app.secret_key = os.getenv('FLASK_SECRET_KEY') 
+# Defer secret key setup until after the User model determines the data dir
+app.secret_key = None
 TMDB_API_KEY = os.getenv('TMDB_API_KEY')
 TMDB_BASE_URL = "https://api.themoviedb.org/3"
 
@@ -33,6 +34,35 @@ user_model = User()
 print(f"Heimdall data dir: {getattr(user_model, 'app_data_dir', 'unknown')}")
 print(f"User file: {user_model.file_path}")
 print(f"Profiles file: {user_model.profiles_path}")
+
+# Ensure the Flask secret key is set. Prefer the FLASK_SECRET_KEY env var
+# (useful for CI / signed builds). If not provided, store a persistent
+# secret in the app data dir so sessions survive restarts for the installed app.
+try:
+    env_key = os.getenv('FLASK_SECRET_KEY')
+    if env_key:
+        app.secret_key = env_key
+    else:
+        secret_path = os.path.join(getattr(user_model, 'app_data_dir', DATA_DIR), 'flask_secret.key')
+        if os.path.exists(secret_path):
+            try:
+                with open(secret_path, 'rb') as sf:
+                    app.secret_key = sf.read()
+            except Exception:
+                # Fall back to a random key if file read fails
+                app.secret_key = os.urandom(32)
+        else:
+            try:
+                import secrets
+                new_key = secrets.token_urlsafe(32)
+                with open(secret_path, 'wb') as sf:
+                    sf.write(new_key.encode('utf-8'))
+                app.secret_key = new_key
+            except Exception:
+                app.secret_key = os.urandom(32)
+except Exception as e:
+    print('Failed to initialize Flask secret key:', e)
+    app.secret_key = os.urandom(32)
 
 # ... (All your user/login/profile routes remain exactly the same) ...
 # ...
