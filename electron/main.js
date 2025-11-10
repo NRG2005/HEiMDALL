@@ -44,17 +44,34 @@ function startFlaskServer() {
         console.log('Args:', flaskConfig.args);
         console.log('CWD:', flaskConfig.cwd);
 
+        // Build the environment for the spawned backend. For production we
+        // explicitly set HEIMDALL_DATA_DIR so the packaged exe reads the
+        // same resources folder that the installer places files into.
+        const spawnEnv = {
+            ...process.env,
+            FLASK_ENV: 'production',
+            PYTHONUNBUFFERED: '1',
+            // Tell the backend not to open the browser when launched by Electron
+            NO_BROWSER: '1',
+            // Ensure backend binds to the port Electron expects
+            PORT: String(FLASK_PORT)
+        };
+
+        if (!isDev) {
+            try {
+                const dataDir = path.join(process.resourcesPath, 'heimdall-backend');
+                spawnEnv.HEIMDALL_DATA_DIR = dataDir;
+                spawnEnv.HEIMDALL_PORTABLE = '1';
+                console.log('Will spawn backend with HEIMDALL_DATA_DIR=', dataDir);
+            } catch (e) {
+                console.warn('Failed to compute HEIMDALL_DATA_DIR:', e);
+            }
+        }
+
         flaskProcess = spawn(flaskConfig.command, flaskConfig.args, {
             cwd: flaskConfig.cwd,
-            env: {
-                ...process.env,
-                FLASK_ENV: 'production',
-                PYTHONUNBUFFERED: '1',
-                // Tell the backend not to open the browser when launched by Electron
-                NO_BROWSER: '1',
-                // Ensure backend binds to the port Electron expects
-                PORT: String(FLASK_PORT)
-            }
+            env: spawnEnv,
+            detached: false
         });
 
         flaskProcess.stdout.on('data', (data) => {
@@ -335,9 +352,18 @@ app.on('before-quit', () => {
             // Use tree-kill to terminate the process tree on Windows reliably
             treeKill(flaskProcess.pid, 'SIGTERM', (err) => {
                 if (err) {
-                    console.error('Error killing Flask process tree:', err);
-                    try { flaskProcess.kill('SIGKILL'); } catch (_) {}
+                    console.error('Error sending SIGTERM to Flask process tree:', err);
                 }
+                // After a short delay, try to force-kill if still alive
+                setTimeout(() => {
+                    try {
+                        // If process still exists, escalate
+                        process.kill(flaskProcess.pid, 0);
+                        try { treeKill(flaskProcess.pid, 'SIGKILL'); } catch (_) { try { flaskProcess.kill('SIGKILL'); } catch (_) {} }
+                    } catch (e) {
+                        // process is already gone
+                    }
+                }, 1200);
             });
         } catch (err) {
             try { flaskProcess.kill(); } catch (_) {}
