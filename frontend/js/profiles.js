@@ -121,10 +121,184 @@ const profiles = {
         });
     },
 
+    createProfileModal() {
+        if (this._modalCreated) return;
+        this._modalCreated = true;
+
+        const modal = document.createElement('div');
+        modal.id = 'profile-modal';
+        modal.style = `
+            position:fixed; inset:0; display:none; align-items:center; justify-content:center;
+            background:rgba(0,0,0,0.6); z-index:9999;
+        `;
+
+        const box = document.createElement('div');
+        box.style = `
+            width:320px; max-width:90%; background:#0b0b0b; color:#fff; padding:18px; border-radius:8px;
+            box-shadow:0 6px 24px rgba(0,0,0,0.6);
+        `;
+
+        box.innerHTML = `
+            <h3 style="margin:0 0 10px;font-size:18px">Add Profile</h3>
+            <label style="display:block;margin-bottom:8px;font-size:13px;color:#cfcfcf">Name</label>
+        `;
+
+        const input = document.createElement('input');
+        input.type = 'text';
+        input.placeholder = 'Profile name';
+        input.style = 'width:100%; padding:8px 10px; margin-bottom:12px; border-radius:4px; border:1px solid #333; background:#111; color:#fff';
+
+        const btnRow = document.createElement('div');
+        btnRow.style = 'display:flex; gap:8px; justify-content:flex-end';
+
+        const cancelBtn = document.createElement('button');
+        cancelBtn.type = 'button';
+        cancelBtn.textContent = 'Cancel';
+        cancelBtn.style = 'padding:8px 12px; border-radius:6px; background:#333; color:#fff; border:0';
+
+        const addBtn = document.createElement('button');
+        addBtn.type = 'button';
+        addBtn.textContent = 'Add';
+        addBtn.style = 'padding:8px 12px; border-radius:6px; background:#e50914; color:#fff; border:0';
+
+        btnRow.appendChild(cancelBtn);
+        btnRow.appendChild(addBtn);
+
+        box.appendChild(input);
+        box.appendChild(btnRow);
+        modal.appendChild(box);
+        document.body.appendChild(modal);
+
+        // store refs
+        this._modal = modal;
+        this._modalInput = input;
+        this._modalAddBtn = addBtn;
+        this._modalCancelBtn = cancelBtn;
+
+        // keyboard handling
+        input.addEventListener('keydown', (e) => {
+            if (e.key === 'Enter') addBtn.click();
+            if (e.key === 'Escape') cancelBtn.click();
+        });
+
+        // Cancel handler
+        cancelBtn.addEventListener('click', () => {
+            this._modal.style.display = 'none';
+            this._modalResolve && this._modalResolve(null);
+            this._modalResolve = null;
+        });
+
+        // Add handler
+        addBtn.addEventListener('click', () => {
+            const val = this._modalInput.value.trim();
+            if (!val) {
+                this._modalInput.focus();
+                return;
+            }
+            this._modal.style.display = 'none';
+            this._modalResolve && this._modalResolve(val);
+            this._modalResolve = null;
+        });
+    },
+
+    createConfirmModal() {
+        if (this._confirmModalCreated) return;
+        this._confirmModalCreated = true;
+
+        const modal = document.createElement('div');
+        modal.id = 'confirm-modal';
+        modal.style = `
+            position:fixed; inset:0; display:none; align-items:center; justify-content:center;
+            background:rgba(0,0,0,0.6); z-index:9999;
+        `;
+
+        const box = document.createElement('div');
+        box.style = `
+            width:360px; max-width:92%; background:#0b0b0b; color:#fff; padding:18px; border-radius:8px;
+            box-shadow:0 6px 24px rgba(0,0,0,0.6);
+        `;
+
+        box.innerHTML = `
+            <h3 style="margin:0 0 10px;font-size:18px">Confirm</h3>
+            <p id="confirm-message" style="margin:0 0 12px;color:#cfcfcf;font-size:14px"></p>
+        `;
+
+        const btnRow = document.createElement('div');
+        btnRow.style = 'display:flex; gap:8px; justify-content:flex-end';
+
+        const cancelBtn = document.createElement('button');
+        cancelBtn.type = 'button';
+        cancelBtn.textContent = 'Cancel';
+        cancelBtn.style = 'padding:8px 12px; border-radius:6px; background:#333; color:#fff; border:0';
+
+        const okBtn = document.createElement('button');
+        okBtn.type = 'button';
+        okBtn.textContent = 'Delete';
+        okBtn.style = 'padding:8px 12px; border-radius:6px; background:#e50914; color:#fff; border:0';
+
+        btnRow.appendChild(cancelBtn);
+        btnRow.appendChild(okBtn);
+
+        box.appendChild(btnRow);
+        modal.appendChild(box);
+        document.body.appendChild(modal);
+
+        // store refs
+        this._confirmModal = modal;
+        this._confirmMessageEl = box.querySelector('#confirm-message');
+        this._confirmOkBtn = okBtn;
+        this._confirmCancelBtn = cancelBtn;
+
+        // keyboard handling
+        modal.addEventListener('keydown', (e) => {
+            if (e.key === 'Enter') okBtn.click();
+            if (e.key === 'Escape') cancelBtn.click();
+        });
+
+        // Cancel handler
+        cancelBtn.addEventListener('click', () => {
+            this._confirmModal.style.display = 'none';
+            this._confirmResolve && this._confirmResolve(false);
+            this._confirmResolve = null;
+        });
+
+        // OK handler
+        okBtn.addEventListener('click', () => {
+            this._confirmModal.style.display = 'none';
+            this._confirmResolve && this._confirmResolve(true);
+            this._confirmResolve = null;
+        });
+    },
+
+    // Show confirm modal with custom message, returns Promise<boolean>
+    showConfirmModal(message = 'Are you sure?') {
+        this.createConfirmModal();
+        this._confirmMessageEl.textContent = message;
+        this._confirmModal.style.display = 'flex';
+        // focus for keyboard events
+        this._confirmOkBtn.focus();
+
+        return new Promise((resolve) => {
+            this._confirmResolve = resolve;
+        });
+    },
+
+    // Show modal and return entered name or null
+    showProfileModal() {
+        this.createProfileModal();
+        this._modalInput.value = '';
+        this._modal.style.display = 'flex';
+        setTimeout(() => this._modalInput.focus(), 50);
+
+        return new Promise((resolve) => {
+            this._modalResolve = resolve;
+        });
+    },
+
     async addProfile() {
         if (this.data.length >= 8) return;
 
-        const name = prompt('Enter profile name:');
+        const name = await this.showProfileModal();
         if (!name) return;
 
         const initial = name.charAt(0).toUpperCase();
@@ -143,26 +317,26 @@ const profiles = {
     },
 
     async deleteProfile(id) {
-        if (!confirm('Are you sure you want to delete this profile?')) return;
-        
-        // Find the profile name before deleting
+        // Use in-app confirm modal instead of window.confirm
         const profileToDelete = this.data.find(profile => profile.id === id);
-        
-        if (profileToDelete) {
-            // Delete watchlist data for this profile
-            try {
-                await fetch(`/api/watchlist/profile/${encodeURIComponent(profileToDelete.name)}`, {
-                    method: 'DELETE'
-                });
-            } catch (error) {
-                console.error('Error deleting profile watchlist:', error);
-            }
+        if (!profileToDelete) return;
+
+        const confirmed = await this.showConfirmModal(`Delete profile "${profileToDelete.name}"? This will remove its watchlist.`);
+        if (!confirmed) return;
+
+        // Delete watchlist data for this profile
+        try {
+            await fetch(`/api/watchlist/profile/${encodeURIComponent(profileToDelete.name)}`, {
+                method: 'DELETE'
+            });
+        } catch (error) {
+            console.error('Error deleting profile watchlist:', error);
         }
-        
+
         this.data = this.data.filter(profile => profile.id !== id);
         await this.save();
         this.render();
-    }
+    },
 };
 
 // Initialize when the page loads
