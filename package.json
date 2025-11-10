@@ -1,0 +1,68 @@
+{
+  "name": "heimdall",
+  "version": "1.0.0",
+  "description": "Heimdall - Feature Flag Management System",
+  "main": "electron/main.js",
+  "scripts": {
+    "start": "electron .",
+    "build": "electron-builder --win --x64",
+    "build:dir": "electron-builder --win --x64 --dir",
+    "postinstall": "electron-builder install-app-deps"
+  },
+  "keywords": [
+    "heimdall",
+    "media",
+    "streaming"
+  ],
+  "author": "JalJira",
+  "license": "MIT",
+  "devDependencies": {
+    "electron": "^27.0.0",
+    "electron-builder": "^24.6.4"
+  },
+  "build": {
+    "appId": "com.jaljira.heimdall",
+    "productName": "Heimdall",
+    "directories": {
+      "output": "dist",
+      "buildResources": "build"
+    },
+    "files": [
+      "electron/**/*",
+      "frontend/**/*",
+      "backend/**/*",
+      "!backend/__pycache__",
+      "!backend/**/__pycache__",
+      "!backend/venv",
+      "!backend/**/*.pyc",
+      ".env"
+    ],
+    "extraResources": [
+      {
+        "from": "python-build/dist/heimdall-backend",
+        "to": "heimdall-backend",
+        "filter": ["**/*"]
+      }
+    ],
+    "win": {
+      "target": [
+        {
+          "target": "nsis",
+          "arch": ["x64"]
+        }
+      ],
+      "icon": "frontend/assets/HEiMDALL_logo.ico"
+    },
+    "nsis": {
+      "oneClick": false,
+      "allowToChangeInstallationDirectory": true,
+      "createDesktopShortcut": true,
+      "createStartMenuShortcut": true,
+      "shortcutName": "Heimdall",
+      "installerIcon": "frontend/assets/HEiMDALL_logo.ico",
+      "uninstallerIcon": "frontend/assets/HEiMDALL_logo.ico",
+      "installerHeader": "frontend/assets/HEiMDALL_logo.ico",
+      "license": "LICENSE.txt"
+    }
+  }
+}

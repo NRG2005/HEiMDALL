@@ -11,7 +11,8 @@ FRONTEND_DIR = os.path.abspath(os.path.join(os.path.dirname(__file__), '..', 'fr
 
 app = Flask(__name__,
             template_folder=FRONTEND_DIR,
-            static_folder=None)
+            static_folder=FRONTEND_DIR,
+            static_url_path='')
 
 # Secret keys
 app.secret_key = os.getenv('FLASK_SECRET_KEY') 
