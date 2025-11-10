@@ -13,10 +13,11 @@ const isDev = !app.isPackaged;
 function getFlaskExecutablePath() {
     if (isDev) {
         // Development: Use Python directly
+        // Run the backend as a module so package-relative imports work
         return {
             command: 'python',
-            args: [path.join(__dirname, '..', 'backend', 'app.py')],
-            cwd: path.join(__dirname, '..', 'backend')
+            args: ['-m', 'backend.app'],
+            cwd: path.join(__dirname, '..')
         };
     } else {
         // Production: Use bundled executable

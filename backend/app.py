@@ -1,13 +1,21 @@
 # backend/app.py
 from flask import Flask, render_template, send_from_directory, request, jsonify, redirect, session, abort
 import os
+import sys
 import requests
 import dotenv
 
 dotenv.load_dotenv()
 
-project_root = os.path.abspath(os.path.join(os.path.dirname(__file__), '..'))
-FRONTEND_DIR = os.path.abspath(os.path.join(os.path.dirname(__file__), '..', 'frontend'))
+# Support running from a PyInstaller onefile bundle. When frozen, PyInstaller
+# extracts bundled data into sys._MEIPASS. Use that as the project root so
+# static/template paths resolve correctly when packaged into an EXE.
+if getattr(sys, 'frozen', False):
+    project_root = sys._MEIPASS
+else:
+    project_root = os.path.abspath(os.path.join(os.path.dirname(__file__), '..'))
+
+FRONTEND_DIR = os.path.abspath(os.path.join(project_root, 'frontend'))
 
 app = Flask(__name__,
             template_folder=FRONTEND_DIR,
@@ -20,7 +28,7 @@ TMDB_API_KEY = os.getenv('TMDB_API_KEY')
 TMDB_BASE_URL = "https://api.themoviedb.org/3"
 
 # Initialize the User model
-from models.user import User
+from .models.user import User
 user_model = User()
 
 # ... (All your user/login/profile routes remain exactly the same) ...
