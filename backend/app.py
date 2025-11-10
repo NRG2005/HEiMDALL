@@ -34,7 +34,7 @@ TMDB_API_KEY = os.getenv('TMDB_API_KEY')
 TMDB_BASE_URL = "https://api.themoviedb.org/3"
 
 # Initialize the User model
-from .models.user import User
+from models.user import User # change to .models.user when running pytest
 user_model = User()
 
 @app.route('/')
