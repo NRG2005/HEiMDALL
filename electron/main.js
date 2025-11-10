@@ -1,4 +1,5 @@
 const { app, BrowserWindow, Menu } = require('electron');
+const treeKill = require('tree-kill');
 const { spawn } = require('child_process');
 const path = require('path');
 
@@ -13,10 +14,11 @@ const isDev = !app.isPackaged;
 function getFlaskExecutablePath() {
     if (isDev) {
         // Development: Use Python directly
+        // Run the backend as a module so package-relative imports work
         return {
             command: 'python',
-            args: [path.join(__dirname, '..', 'backend', 'app.py')],
-            cwd: path.join(__dirname, '..', 'backend')
+            args: ['-m', 'backend.app'],
+            cwd: path.join(__dirname, '..')
         };
     } else {
         // Production: Use bundled executable
@@ -42,13 +44,34 @@ function startFlaskServer() {
         console.log('Args:', flaskConfig.args);
         console.log('CWD:', flaskConfig.cwd);
 
+        // Build the environment for the spawned backend. For production we
+        // explicitly set HEIMDALL_DATA_DIR so the packaged exe reads the
+        // same resources folder that the installer places files into.
+        const spawnEnv = {
+            ...process.env,
+            FLASK_ENV: 'production',
+            PYTHONUNBUFFERED: '1',
+            // Tell the backend not to open the browser when launched by Electron
+            NO_BROWSER: '1',
+            // Ensure backend binds to the port Electron expects
+            PORT: String(FLASK_PORT)
+        };
+
+        if (!isDev) {
+            try {
+                const dataDir = path.join(process.resourcesPath, 'heimdall-backend');
+                spawnEnv.HEIMDALL_DATA_DIR = dataDir;
+                spawnEnv.HEIMDALL_PORTABLE = '1';
+                console.log('Will spawn backend with HEIMDALL_DATA_DIR=', dataDir);
+            } catch (e) {
+                console.warn('Failed to compute HEIMDALL_DATA_DIR:', e);
+            }
+        }
+
         flaskProcess = spawn(flaskConfig.command, flaskConfig.args, {
             cwd: flaskConfig.cwd,
-            env: {
-                ...process.env,
-                FLASK_ENV: 'production',
-                PYTHONUNBUFFERED: '1'
-            }
+            env: spawnEnv,
+            detached: false
         });
 
         flaskProcess.stdout.on('data', (data) => {
@@ -116,6 +139,15 @@ function createPlayerWindow(url) {
     });
 
     return playerWindow;
+}
+
+// On Windows, set the AppUserModelID so the taskbar uses the packaged app icon
+if (process.platform === 'win32') {
+    try {
+        app.setAppUserModelId('com.jaljira.heimdall');
+    } catch (e) {
+        console.warn('Failed to set AppUserModelId:', e);
+    }
 }
 
 function createWindow() {
@@ -242,6 +274,12 @@ function createWindow() {
         mainWindow = null;
     });
 
+    // When user closes main window via the X button, quit the app which will
+    // trigger the before-quit handler to kill child processes.
+    mainWindow.on('close', (e) => {
+        // Allow default behavior; we ensure child processes are killed in before-quit
+    });
+
     // Handle page load failures
     mainWindow.webContents.on('did-fail-load', (event, errorCode, errorDescription, validatedURL) => {
         console.error('Failed to load:', errorDescription);
@@ -310,7 +348,26 @@ app.on('window-all-closed', () => {
 app.on('before-quit', () => {
     if (flaskProcess) {
         console.log('Stopping Flask server...');
-        flaskProcess.kill();
+        try {
+            // Use tree-kill to terminate the process tree on Windows reliably
+            treeKill(flaskProcess.pid, 'SIGTERM', (err) => {
+                if (err) {
+                    console.error('Error sending SIGTERM to Flask process tree:', err);
+                }
+                // After a short delay, try to force-kill if still alive
+                setTimeout(() => {
+                    try {
+                        // If process still exists, escalate
+                        process.kill(flaskProcess.pid, 0);
+                        try { treeKill(flaskProcess.pid, 'SIGKILL'); } catch (_) { try { flaskProcess.kill('SIGKILL'); } catch (_) {} }
+                    } catch (e) {
+                        // process is already gone
+                    }
+                }, 1200);
+            });
+        } catch (err) {
+            try { flaskProcess.kill(); } catch (_) {}
+        }
         flaskProcess = null;
     }
 });
@@ -318,7 +375,7 @@ app.on('before-quit', () => {
 // Handle app termination
 process.on('exit', () => {
     if (flaskProcess) {
-        flaskProcess.kill();
+        try { treeKill(flaskProcess.pid); } catch (_) { try { flaskProcess.kill(); } catch (_) {} }
     }
 });
 

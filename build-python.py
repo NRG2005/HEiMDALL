@@ -27,7 +27,7 @@ print(f"Output directory: {output_dir}")
 
 # PyInstaller options
 pyinstaller_args = [
-    os.path.join(backend_dir, 'app.py'),  # Main script
+    os.path.join(project_root, 'launcher.py'),  # Main script (launcher handles frozen frontend paths)
     
     # Output configuration
     '--name=heimdall-backend',
@@ -54,6 +54,7 @@ pyinstaller_args = [
     '--hidden-import=click',
     '--hidden-import=itsdangerous',
     '--hidden-import=markupsafe',
+    '--hidden-import=bcrypt',
     
     # Exclude unnecessary packages to reduce size
     '--exclude-module=tkinter',

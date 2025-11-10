@@ -1,11 +1,55 @@
 import csv
 import os
 import json
+import sys
 import bcrypt
+
+
+def default_data_dir():
+    """Return a sensible per-user data directory for Heimdall.
+    On Windows this is %APPDATA%\Heimdall. On other OSes, use ~/.local/share/Heimdall.
+    """
+    if os.name == 'nt':
+        base = os.getenv('APPDATA') or os.path.expanduser('~')
+        return os.path.join(base, 'Heimdall')
+    else:
+        base = os.getenv('XDG_DATA_HOME') or os.path.join(os.path.expanduser('~'), '.local', 'share')
+        return os.path.join(base, 'heimdall')
+
+
 class User:
     def __init__(self):
-        self.file_path = os.path.join(os.path.dirname(__file__), 'users.csv')
-        self.profiles_path = os.path.join(os.path.dirname(__file__), 'profiles.json')
+        # Determine a portable-first data directory.
+        # Priority:
+        # 1. HEIMDALL_DATA_DIR env var (explicit override)
+        # 2. If running frozen (bundled exe) and the exe folder is writable -> use exe folder
+        # 3. Fallback to per-user APPDATA / XDG data dir
+
+        env_override = os.getenv('HEIMDALL_DATA_DIR')
+        if env_override:
+            data_dir = env_override
+        else:
+            # If bundled as an executable, prefer the exe directory when writable
+            if getattr(sys, 'frozen', False):
+                exe_dir = os.path.dirname(sys.executable)
+                # allow forcing portable even if not writable
+                force_portable = os.getenv('HEIMDALL_PORTABLE', '') in ('1', 'true', 'yes')
+                if os.access(exe_dir, os.W_OK) or force_portable:
+                    data_dir = exe_dir
+                else:
+                    data_dir = default_data_dir()
+            else:
+                # development: use repo-local models folder if explicitly requested,
+                # otherwise use per-user data dir so dev and packaged behave similarly
+                data_dir = default_data_dir()
+
+        os.makedirs(data_dir, exist_ok=True)
+
+        # Expose the data dir for diagnostics and possible overrides
+        self.app_data_dir = data_dir
+
+        self.file_path = os.path.join(self.app_data_dir, 'users.csv')
+        self.profiles_path = os.path.join(self.app_data_dir, 'profiles.json')
         self._ensure_files_exist()
 
     def _ensure_files_exist(self):

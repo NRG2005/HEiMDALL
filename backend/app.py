@@ -1,13 +1,21 @@
 # backend/app.py
 from flask import Flask, render_template, send_from_directory, request, jsonify, redirect, session, abort
 import os
+import sys
 import requests
 import dotenv
 
 dotenv.load_dotenv()
 
-project_root = os.path.abspath(os.path.join(os.path.dirname(__file__), '..'))
-FRONTEND_DIR = os.path.abspath(os.path.join(os.path.dirname(__file__), '..', 'frontend'))
+# Support running from a PyInstaller onefile bundle. When frozen, PyInstaller
+# extracts bundled data into sys._MEIPASS. Use that as the project root so
+# static/template paths resolve correctly when packaged into an EXE.
+if getattr(sys, 'frozen', False):
+    project_root = sys._MEIPASS
+else:
+    project_root = os.path.abspath(os.path.join(os.path.dirname(__file__), '..'))
+
+FRONTEND_DIR = os.path.abspath(os.path.join(project_root, 'frontend'))
 
 app = Flask(__name__,
             template_folder=FRONTEND_DIR,
@@ -15,13 +23,46 @@ app = Flask(__name__,
             static_url_path='')
 
 # Secret keys
-app.secret_key = os.getenv('FLASK_SECRET_KEY') 
+# Defer secret key setup until after the User model determines the data dir
+app.secret_key = None
 TMDB_API_KEY = os.getenv('TMDB_API_KEY')
 TMDB_BASE_URL = "https://api.themoviedb.org/3"
 
 # Initialize the User model
-from models.user import User
+from .models.user import User
 user_model = User()
+print(f"Heimdall data dir: {getattr(user_model, 'app_data_dir', 'unknown')}")
+print(f"User file: {user_model.file_path}")
+print(f"Profiles file: {user_model.profiles_path}")
+
+# Ensure the Flask secret key is set. Prefer the FLASK_SECRET_KEY env var
+# (useful for CI / signed builds). If not provided, store a persistent
+# secret in the app data dir so sessions survive restarts for the installed app.
+try:
+    env_key = os.getenv('FLASK_SECRET_KEY')
+    if env_key:
+        app.secret_key = env_key
+    else:
+        secret_path = os.path.join(getattr(user_model, 'app_data_dir', DATA_DIR), 'flask_secret.key')
+        if os.path.exists(secret_path):
+            try:
+                with open(secret_path, 'rb') as sf:
+                    app.secret_key = sf.read()
+            except Exception:
+                # Fall back to a random key if file read fails
+                app.secret_key = os.urandom(32)
+        else:
+            try:
+                import secrets
+                new_key = secrets.token_urlsafe(32)
+                with open(secret_path, 'wb') as sf:
+                    sf.write(new_key.encode('utf-8'))
+                app.secret_key = new_key
+            except Exception:
+                app.secret_key = os.urandom(32)
+except Exception as e:
+    print('Failed to initialize Flask secret key:', e)
+    app.secret_key = os.urandom(32)
 
 # ... (All your user/login/profile routes remain exactly the same) ...
 # ...
@@ -42,26 +83,79 @@ def signup_page():
 
 @app.route('/api/login', methods=['POST'])
 def login():
-    data = request.get_json()
-    username = data.get('username')
-    password = data.get('password')
-    
-    if user_model.validate_login(username, password):
-        session['username'] = username
-        return jsonify({'message': 'Login successful'}), 200
-    return jsonify({'message': 'Invalid credentials'}), 401
+    try:
+        data = request.get_json()
+        username = data.get('username')
+        password = data.get('password')
+        print(f"Login attempt for user: {username}")
+
+        # Debugging: write info to a log file inside the data dir so packaged
+        # apps can surface diagnostics without a console.
+        try:
+            debug_log = os.path.join(getattr(user_model, 'app_data_dir', DATA_DIR), 'heimdall-debug.log')
+            with open(debug_log, 'a', encoding='utf-8') as dl:
+                dl.write(f"LOGIN ATTEMPT: user={username} file={user_model.file_path} profiles={user_model.profiles_path}\n")
+        except Exception as _e:
+            print('Failed to write debug log:', _e)
+
+        user = user_model.get_user(username)
+        print(f"Found user: {bool(user)}")
+        if user is not None:
+            print(f"Stored password (raw): {user.get('password')}")
+
+        valid = user_model.validate_login(username, password)
+        print(f"Password valid: {valid}")
+
+        if valid:
+            session['username'] = username
+            return jsonify({'message': 'Login successful'}), 200
+        return jsonify({'message': 'Invalid credentials'}), 401
+    except Exception as e:
+        # Write traceback to debug log for installed apps
+        import traceback
+        tb = traceback.format_exc()
+        print('Exception in /api/login:', tb)
+        try:
+            debug_log = os.path.join(getattr(user_model, 'app_data_dir', DATA_DIR), 'heimdall-debug.log')
+            with open(debug_log, 'a', encoding='utf-8') as dl:
+                dl.write('EXCEPTION /api/login:\n')
+                dl.write(tb + '\n')
+        except Exception:
+            pass
+        return jsonify({'message': 'Internal server error'}), 500
 
 @app.route('/api/signup', methods=['POST'])
 def signup():
-    data = request.get_json()
-    username = data.get('username')
-    password = data.get('password')
-    
-    success, message = user_model.create_user(username, password)
-    if success:
-        session['username'] = username
-        return jsonify({'message': message}), 200
-    return jsonify({'message': message}), 400
+    try:
+        data = request.get_json()
+        username = data.get('username')
+        password = data.get('password')
+
+        # Log the signup attempt to debug log
+        try:
+            debug_log = os.path.join(getattr(user_model, 'app_data_dir', DATA_DIR), 'heimdall-debug.log')
+            with open(debug_log, 'a', encoding='utf-8') as dl:
+                dl.write(f"SIGNUP ATTEMPT: user={username} file={user_model.file_path}\n")
+        except Exception as _e:
+            print('Failed to write debug log:', _e)
+
+        success, message = user_model.create_user(username, password)
+        if success:
+            session['username'] = username
+            return jsonify({'message': message}), 200
+        return jsonify({'message': message}), 400
+    except Exception as e:
+        import traceback
+        tb = traceback.format_exc()
+        print('Exception in /api/signup:', tb)
+        try:
+            debug_log = os.path.join(getattr(user_model, 'app_data_dir', DATA_DIR), 'heimdall-debug.log')
+            with open(debug_log, 'a', encoding='utf-8') as dl:
+                dl.write('EXCEPTION /api/signup:\n')
+                dl.write(tb + '\n')
+        except Exception:
+            pass
+        return jsonify({'message': 'Internal server error'}), 500
 
 @app.route('/api/logout')
 def logout():
@@ -338,7 +432,55 @@ def serve_assets(filename):
 # --- Watchlist Routes ---
 import json
 
-WATCHLIST_FILE = os.path.join(os.path.dirname(__file__), 'models', 'watchlist.json')
+# Choose data directory (portable-first): prefer exe folder when frozen and writable,
+# otherwise fall back to per-user AppData. This mirrors the logic in models.user.
+def choose_data_dir():
+    env_override = os.getenv('HEIMDALL_DATA_DIR')
+    if env_override:
+        return env_override
+
+    if getattr(sys, 'frozen', False):
+        exe_dir = os.path.dirname(sys.executable)
+        force_portable = os.getenv('HEIMDALL_PORTABLE', '') in ('1', 'true', 'yes')
+        if os.access(exe_dir, os.W_OK) or force_portable:
+            return exe_dir
+
+    # Fallback to per-user AppData / home
+    base = os.getenv('APPDATA') or os.path.expanduser('~')
+    data_dir = os.path.join(base, 'Heimdall')
+    return data_dir
+
+
+DATA_DIR = choose_data_dir()
+os.makedirs(DATA_DIR, exist_ok=True)
+
+WATCHLIST_FILE = os.path.join(DATA_DIR, 'watchlist.json')
+
+# If we're using the exe folder as DATA_DIR but legacy data exists in AppData,
+# migrate existing files so users keep their data after upgrading.
+def migrate_legacy_appdata_if_needed(target_dir):
+    legacy_base = os.getenv('APPDATA') or os.path.expanduser('~')
+    legacy_dir = os.path.join(legacy_base, 'Heimdall')
+    if os.path.abspath(legacy_dir) == os.path.abspath(target_dir):
+        return
+
+    try:
+        if os.path.isdir(legacy_dir):
+            for filename in ('users.csv', 'profiles.json', 'watchlist.json'):
+                src = os.path.join(legacy_dir, filename)
+                dst = os.path.join(target_dir, filename)
+                if os.path.exists(src) and not os.path.exists(dst):
+                    try:
+                        import shutil
+                        shutil.copy2(src, dst)
+                        print(f'Migrated {src} -> {dst}')
+                    except Exception as e:
+                        print(f'Failed to migrate {src} -> {dst}: {e}')
+    except Exception as e:
+        print('Migration check failed:', e)
+
+
+migrate_legacy_appdata_if_needed(DATA_DIR)
 
 def load_watchlist():
     """Load watchlist data from JSON file"""
@@ -443,4 +585,12 @@ def delete_profile_watchlist(profile_name):
     return jsonify({'message': 'No watchlist data found'}), 200
 
 if __name__ == '__main__':
-    app.run(host='127.0.0.1', port=8000, debug=True)
+    # Prefer waitress for a stable single-process server (no reloader).
+    try:
+        from waitress import serve
+        print('Starting waitress server on 127.0.0.1:8000')
+        serve(app, host='127.0.0.1', port=8000)
+    except Exception:
+        # Fall back to Flask dev server if waitress isn't available.
+        print('Waitress not available, starting Flask dev server (debug=False)')
+        app.run(host='127.0.0.1', port=8000, debug=False)
