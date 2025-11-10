@@ -53,34 +53,79 @@ def signup_page():
 
 @app.route('/api/login', methods=['POST'])
 def login():
-    data = request.get_json()
-    username = data.get('username')
-    password = data.get('password')
-    print(f"Login attempt for user: {username}")
-    user = user_model.get_user(username)
-    print(f"Found user: {bool(user)}")
-    if user is not None:
-        print(f"Stored password (raw): {user.get('password')}")
+    try:
+        data = request.get_json()
+        username = data.get('username')
+        password = data.get('password')
+        print(f"Login attempt for user: {username}")
 
-    valid = user_model.validate_login(username, password)
-    print(f"Password valid: {valid}")
+        # Debugging: write info to a log file inside the data dir so packaged
+        # apps can surface diagnostics without a console.
+        try:
+            debug_log = os.path.join(getattr(user_model, 'app_data_dir', DATA_DIR), 'heimdall-debug.log')
+            with open(debug_log, 'a', encoding='utf-8') as dl:
+                dl.write(f"LOGIN ATTEMPT: user={username} file={user_model.file_path} profiles={user_model.profiles_path}\n")
+        except Exception as _e:
+            print('Failed to write debug log:', _e)
 
-    if valid:
-        session['username'] = username
-        return jsonify({'message': 'Login successful'}), 200
-    return jsonify({'message': 'Invalid credentials'}), 401
+        user = user_model.get_user(username)
+        print(f"Found user: {bool(user)}")
+        if user is not None:
+            print(f"Stored password (raw): {user.get('password')}")
+
+        valid = user_model.validate_login(username, password)
+        print(f"Password valid: {valid}")
+
+        if valid:
+            session['username'] = username
+            return jsonify({'message': 'Login successful'}), 200
+        return jsonify({'message': 'Invalid credentials'}), 401
+    except Exception as e:
+        # Write traceback to debug log for installed apps
+        import traceback
+        tb = traceback.format_exc()
+        print('Exception in /api/login:', tb)
+        try:
+            debug_log = os.path.join(getattr(user_model, 'app_data_dir', DATA_DIR), 'heimdall-debug.log')
+            with open(debug_log, 'a', encoding='utf-8') as dl:
+                dl.write('EXCEPTION /api/login:\n')
+                dl.write(tb + '\n')
+        except Exception:
+            pass
+        return jsonify({'message': 'Internal server error'}), 500
 
 @app.route('/api/signup', methods=['POST'])
 def signup():
-    data = request.get_json()
-    username = data.get('username')
-    password = data.get('password')
-    
-    success, message = user_model.create_user(username, password)
-    if success:
-        session['username'] = username
-        return jsonify({'message': message}), 200
-    return jsonify({'message': message}), 400
+    try:
+        data = request.get_json()
+        username = data.get('username')
+        password = data.get('password')
+
+        # Log the signup attempt to debug log
+        try:
+            debug_log = os.path.join(getattr(user_model, 'app_data_dir', DATA_DIR), 'heimdall-debug.log')
+            with open(debug_log, 'a', encoding='utf-8') as dl:
+                dl.write(f"SIGNUP ATTEMPT: user={username} file={user_model.file_path}\n")
+        except Exception as _e:
+            print('Failed to write debug log:', _e)
+
+        success, message = user_model.create_user(username, password)
+        if success:
+            session['username'] = username
+            return jsonify({'message': message}), 200
+        return jsonify({'message': message}), 400
+    except Exception as e:
+        import traceback
+        tb = traceback.format_exc()
+        print('Exception in /api/signup:', tb)
+        try:
+            debug_log = os.path.join(getattr(user_model, 'app_data_dir', DATA_DIR), 'heimdall-debug.log')
+            with open(debug_log, 'a', encoding='utf-8') as dl:
+                dl.write('EXCEPTION /api/signup:\n')
+                dl.write(tb + '\n')
+        except Exception:
+            pass
+        return jsonify({'message': 'Internal server error'}), 500
 
 @app.route('/api/logout')
 def logout():

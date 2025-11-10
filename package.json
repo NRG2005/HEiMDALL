@@ -1,6 +1,6 @@
 {
   "name": "heimdall",
-  "version": "1.0.3",
+  "version": "1.0.4",
   "description": "OTT Platform",
   "main": "electron/main.js",
   "scripts": {
