@@ -83,6 +83,41 @@ function startFlaskServer() {
     });
 }
 
+function createPlayerWindow(url) {
+    // Create a new window for video player
+    const playerWindow = new BrowserWindow({
+        width: 1280,
+        height: 720,
+        icon: path.join(__dirname, '..', 'frontend', 'assets', 'HEiMDALL_logo.ico'),
+        webPreferences: {
+            nodeIntegration: false,
+            contextIsolation: true,
+            webSecurity: true
+        },
+        backgroundColor: '#000000',
+        title: 'Heimdall Player'
+    });
+
+    // Remove menu bar
+    playerWindow.setMenuBarVisibility(false);
+
+    // Load the Vidrock URL
+    playerWindow.loadURL(url);
+
+    // Handle any external links from the player window
+    playerWindow.webContents.setWindowOpenHandler(({ url: newUrl }) => {
+        // Keep navigation within Vidrock in the same window
+        if (newUrl.includes('vidrock.net')) {
+            return { action: 'allow' };
+        }
+        // Open other links in default browser
+        require('electron').shell.openExternal(newUrl);
+        return { action: 'deny' };
+    });
+
+    return playerWindow;
+}
+
 function createWindow() {
     // Create the browser window
     mainWindow = new BrowserWindow({
@@ -211,8 +246,15 @@ function createWindow() {
         });
     });
 
-    // Handle external links - open in default browser
+    // Handle external links
     mainWindow.webContents.setWindowOpenHandler(({ url }) => {
+        // If it's a Vidrock link, open in a new Electron window
+        if (url.includes('vidrock.net')) {
+            createPlayerWindow(url);
+            return { action: 'deny' };
+        }
+        
+        // Other external links - open in default browser
         require('electron').shell.openExternal(url);
         return { action: 'deny' };
     });
