@@ -219,28 +219,6 @@ function createWindow() {
             if (length === 0) {
                 console.error('WARNING: Page body is empty!');
             }
-            
-            // Take a screenshot to see what's rendering
-            mainWindow.webContents.capturePage().then(image => {
-                const fs = require('fs');
-                fs.writeFileSync('electron-screenshot.png', image.toPNG());
-                console.log('Screenshot saved to electron-screenshot.png');
-            });
-            
-            // Wait a bit then enable hardware acceleration toggle
-            setTimeout(() => {
-                console.log('Trying to fix rendering...');
-                mainWindow.webContents.executeJavaScript(`
-                    // Add a visible red border to body to test if it shows
-                    document.body.style.border = '10px solid red';
-                    
-                    // Try to force GPU rendering
-                    document.body.style.transform = 'translateZ(0)';
-                    document.body.style.webkitTransform = 'translateZ(0)';
-                    
-                    console.log('Applied red border and GPU transform');
-                `);
-            }, 1000);
         }).catch(err => {
             console.error('Error executing debug script:', err);
         });
