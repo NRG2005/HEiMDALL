@@ -51,7 +51,9 @@ function startFlaskServer() {
                 FLASK_ENV: 'production',
                 PYTHONUNBUFFERED: '1',
                 // Tell the backend not to open the browser when launched by Electron
-                NO_BROWSER: '1'
+                NO_BROWSER: '1',
+                // Ensure backend binds to the port Electron expects
+                PORT: String(FLASK_PORT)
             }
         });
 

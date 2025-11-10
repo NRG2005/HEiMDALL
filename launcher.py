@@ -29,6 +29,20 @@ def find_free_port(default_port=8000):
         return port
 
 
+def is_port_free(port):
+    s = socket.socket(socket.AF_INET, socket.SOCK_STREAM)
+    try:
+        s.bind(('127.0.0.1', port))
+        s.close()
+        return True
+    except OSError:
+        try:
+            s.close()
+        except Exception:
+            pass
+        return False
+
+
 def wait_for_port(host, port, timeout=10.0):
     deadline = time.time() + timeout
     while time.time() < deadline:
@@ -42,13 +56,25 @@ def wait_for_port(host, port, timeout=10.0):
 
 def main():
     # Choose a port. You can make this configurable later.
-    port = int(os.environ.get('PORT', '8000'))
-    # If default port is in use, pick a free one
-    try:
-        # If the port is free, find_free_port will return it. If not, it returns a free port.
-        port = find_free_port(port)
-    except Exception:
-        pass
+    port_env = os.environ.get('PORT')
+    if port_env:
+        # If caller explicitly set PORT, prefer it and fail if it's already in use.
+        try:
+            port = int(port_env)
+        except ValueError:
+            print(f'Invalid PORT value: {port_env}. Falling back to 8000.')
+            port = 8000
+
+        if not is_port_free(port):
+            print(f'ERROR: Requested port {port} is already in use. Exiting.')
+            sys.exit(1)
+    else:
+        # No explicit PORT requested: try default (8000) and fall back to a free port if needed
+        port = 8000
+        try:
+            port = find_free_port(port)
+        except Exception:
+            pass
 
     # Ensure the backend directory is on sys.path so imports inside backend
     # that expect to be run with backend as the CWD (like `from models.user ...`)
@@ -97,10 +123,17 @@ def main():
         print(f'Application running at {url}')
         # Only open the default browser when explicitly requested via
         # environment variable OPEN_BROWSER (useful for local testing).
-        # By default (including when started by Electron) we DO NOT open the
-        # system browser so the Electron UI can host the app.
-        if os.environ.get('OPEN_BROWSER', '').lower() in ('1', 'true', 'yes'):
-            webbrowser.open(url)
+        # Also respect NO_BROWSER which, if set, prevents opening the browser
+        # (Electron sets NO_BROWSER when spawning the backend). By default
+        # we DO NOT open the system browser so the Electron UI can host the app.
+        no_browser = os.environ.get('NO_BROWSER', '').lower() in ('1', 'true', 'yes')
+        open_browser = os.environ.get('OPEN_BROWSER', '').lower() in ('1', 'true', 'yes')
+        if open_browser and not no_browser:
+            try:
+                webbrowser.open(url)
+            except Exception:
+                # Don't crash the launcher if opening the browser fails
+                print('Failed to open system browser. Continuing without it.')
     else:
         print('Server failed to start within timeout. Check logs for details.')
 
